@@ -11,8 +11,7 @@ struct ActivityCard: View {
     let item: Item
     let editAction: () -> Void
     let historyAction: () -> Void
-    let logTodayAction: () -> Void
-    let logWithNoteAction: () -> Void
+    let logAction: () -> Void
     let deleteAction: () -> Void
 
     var body: some View {
@@ -37,10 +36,9 @@ struct ActivityCard: View {
                 Spacer(minLength: 8)
 
                 Menu {
+                    Button("Log", systemImage: "plus.circle", action: logAction)
                     Button("History", systemImage: "clock", action: historyAction)
                     Button("Edit", systemImage: "pencil", action: editAction)
-                    Button("Log Today", systemImage: "checkmark.circle", action: logTodayAction)
-                    Button("Log with Note", systemImage: "note.text", action: logWithNoteAction)
                     Button("Delete", systemImage: "trash", role: .destructive, action: deleteAction)
                 } label: {
                     Image(systemName: "ellipsis")
@@ -77,8 +75,8 @@ struct ActivityCard: View {
                 }
                 .buttonStyle(.bordered)
 
-                Button(action: logTodayAction) {
-                    Label("Log today", systemImage: "checkmark")
+                Button(action: logAction) {
+                    Label("Log", systemImage: "plus")
                         .frame(maxWidth: .infinity)
                 }
                 .daysBackProminentButton()

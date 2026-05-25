@@ -32,8 +32,7 @@ struct ContentView: View {
                                         item: item,
                                         editAction: { activeSheet = .edit(item) },
                                         historyAction: { activeSheet = .history(item) },
-                                        logTodayAction: { logToday(item) },
-                                        logWithNoteAction: { activeSheet = .log(item) },
+                                        logAction: { activeSheet = .log(item) },
                                         deleteAction: { delete(item) }
                                     )
                                 }
@@ -83,8 +82,8 @@ struct ContentView: View {
         case .history(let item):
             ActivityHistoryView(item: item)
         case .log(let item):
-            ActivityLogEditorView(item: item) { note in
-                logToday(item, note: note)
+            ActivityLogEditorView(item: item) { draft in
+                log(item, with: draft)
             }
         }
     }
@@ -121,15 +120,17 @@ struct ContentView: View {
         Task { await ReminderScheduler.shared.refreshReminder(for: item) }
     }
 
-    private func logToday(_ item: Item, note: String = "") {
-        let cleanedNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
+    private func log(_ item: Item, with draft: ActivityLogDraft) {
+        let cleanedDraft = draft.cleaned()
 
         withAnimation(.spring(response: 0.35, dampingFraction: 0.82)) {
-            let log = ActivityLog(completedAt: .now, note: cleanedNote)
+            let log = ActivityLog(completedAt: cleanedDraft.completedAt, note: cleanedDraft.note)
             modelContext.insert(log)
             item.addLog(log)
-            item.lastCompletedAt = log.completedAt
-            item.notes = cleanedNote
+            item.reminderEnabled = cleanedDraft.reminderEnabled
+            item.reminderIntervalDays = cleanedDraft.reminderIntervalDays
+            item.syncLastCompletedAtFromLogs()
+            item.notes = item.sortedLogs.first?.note.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         }
 
         saveContext()
