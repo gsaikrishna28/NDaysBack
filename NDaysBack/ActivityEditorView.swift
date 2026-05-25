@@ -87,6 +87,7 @@ struct ActivityEditorView: View {
                     .accessibilityLabel("Done")
                     .disabled(!canSave)
                     .keyboardShortcut(.defaultAction)
+                    .daysBackProminentButton()
                 }
             }
         }

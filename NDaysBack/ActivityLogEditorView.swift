@@ -67,6 +67,7 @@ struct ActivityLogEditorView: View {
                     }
                     .accessibilityLabel("Done")
                     .keyboardShortcut(.defaultAction)
+                    .daysBackProminentButton()
                 }
             }
         }

@@ -140,6 +140,7 @@ struct ActivityHistoryView: View {
                         Image(systemName: "checkmark")
                     }
                     .accessibilityLabel("Done")
+                    .daysBackProminentButton()
                 }
             }
         }
