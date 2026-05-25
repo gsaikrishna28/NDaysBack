@@ -10,11 +10,25 @@ import SwiftUI
 
 struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
-    @Query(sort: \Item.lastCompletedAt, order: .forward) private var items: [Item]
+    @Query(sort: \Item.lastCompletedAt, order: .reverse) private var items: [Item]
 
     @State private var activeSheet: ActiveSheet?
 
     private let columns = [GridItem(.adaptive(minimum: 280), spacing: 16)]
+
+    private var sortedItems: [Item] {
+        items.sorted { lhs, rhs in
+            if lhs.logCount == 0 || rhs.logCount == 0 {
+                return lhs.logCount > rhs.logCount
+            }
+
+            if lhs.lastCompletedAt != rhs.lastCompletedAt {
+                return lhs.lastCompletedAt > rhs.lastCompletedAt
+            }
+
+            return lhs.createdAt > rhs.createdAt
+        }
+    }
 
     var body: some View {
         NavigationStack {
@@ -27,7 +41,7 @@ struct ContentView: View {
                             EmptyActivitiesView(addAction: showAddSheet)
                         } else {
                             LazyVGrid(columns: columns, alignment: .leading, spacing: 16) {
-                                ForEach(items) { item in
+                                ForEach(sortedItems) { item in
                                     ActivityCard(
                                         item: item,
                                         editAction: { activeSheet = .edit(item) },
