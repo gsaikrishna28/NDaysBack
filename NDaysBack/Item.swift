@@ -10,9 +10,52 @@ import SwiftData
 
 @Model
 final class Item {
-    var timestamp: Date
+    var title: String = ""
+    var actionPhrase: String = ""
+    var symbolName: String = "sparkles"
+    var tintName: String = "teal"
+    var lastCompletedAt: Date = Date.now
+    var createdAt: Date = Date.now
+    var notes: String = ""
+    var reminderEnabled: Bool = false
+    var reminderIntervalDays: Int = 30
+    @Relationship(deleteRule: .cascade, inverse: \ActivityLog.item) var logs: [ActivityLog]?
     
-    init(timestamp: Date) {
-        self.timestamp = timestamp
+    init(
+        title: String,
+        actionPhrase: String,
+        symbolName: String,
+        tintName: String,
+        lastCompletedAt: Date,
+        createdAt: Date = .now,
+        notes: String = "",
+        reminderEnabled: Bool = false,
+        reminderIntervalDays: Int = 30,
+        logs: [ActivityLog]? = nil
+    ) {
+        self.title = title
+        self.actionPhrase = actionPhrase
+        self.symbolName = symbolName
+        self.tintName = tintName
+        self.lastCompletedAt = lastCompletedAt
+        self.createdAt = createdAt
+        self.notes = notes
+        self.reminderEnabled = reminderEnabled
+        self.reminderIntervalDays = reminderIntervalDays
+        self.logs = logs ?? [ActivityLog(completedAt: lastCompletedAt, note: notes)]
+    }
+}
+
+@Model
+final class ActivityLog {
+    var completedAt: Date = Date.now
+    var note: String = ""
+    var createdAt: Date = Date.now
+    var item: Item?
+
+    init(completedAt: Date, note: String = "", createdAt: Date = .now) {
+        self.completedAt = completedAt
+        self.note = note
+        self.createdAt = createdAt
     }
 }

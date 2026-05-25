@@ -5,12 +5,112 @@
 //  Created by Sai Krishna Gunda on 5/23/26.
 //
 
+import Foundation
 import Testing
+@testable import NDaysBack
 
 struct NDaysBackTests {
 
-    @Test func example() async throws {
-        // Write your test here and use APIs like `#expect(...)` to check expected conditions.
+    @MainActor
+    @Test func daysBackValueUsesCalendarDays() async throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+
+        let now = try #require(calendar.date(from: DateComponents(year: 2026, month: 5, day: 23, hour: 10)))
+        let twentyFiveDaysAgo = try #require(calendar.date(from: DateComponents(year: 2026, month: 4, day: 28, hour: 22)))
+
+        let value = DaysBackValue(date: twentyFiveDaysAgo, calendar: calendar, now: now)
+
+        #expect(value.days == 25)
+        #expect(value.sentenceLabel == "25 days ago")
+        #expect(value.shortLabel == "25 days")
+    }
+
+    @MainActor
+    @Test func activitySuggestionRecognizesCommonCategories() async throws {
+        let movie = ActivitySuggestion.make(for: "Movie")
+        #expect(movie.actionPhrase == "watched a movie")
+        #expect(movie.symbolName == "film.fill")
+
+        let carWash = ActivitySuggestion.make(for: "Car Wash")
+        #expect(carWash.actionPhrase == "washed the car")
+        #expect(carWash.symbolName == "car.fill")
+    }
+
+    @MainActor
+    @Test func activitySuggestionHasLongTailFallback() async throws {
+        let suggestion = ActivitySuggestion.make(for: "Replace air filter")
+
+        #expect(suggestion.actionPhrase == "logged replace air filter")
+        #expect(suggestion.symbolName == "sparkles")
+        #expect(!suggestion.tintName.isEmpty)
+    }
+
+    @MainActor
+    @Test func activityIntelligenceDecodesSafeSuggestionJSON() async throws {
+        let rawResponse = """
+        {"actionPhrase":"replaced the air filter","symbolName":"wrench.and.screwdriver.fill","tintName":"teal","reminderIntervalDays":90}
+        """
+
+        let suggestion = try #require(ActivityIntelligence.decodeSuggestion(rawResponse, fallbackTitle: "Replace Air Filter"))
+
+        #expect(suggestion.actionPhrase == "replaced the air filter")
+        #expect(suggestion.symbolName == "wrench.and.screwdriver.fill")
+        #expect(suggestion.tintName == "teal")
+        #expect(suggestion.reminderIntervalDays == 90)
+    }
+
+    @MainActor
+    @Test func activityIntelligenceFallsBackForUnsupportedVisuals() async throws {
+        let rawResponse = """
+        {"actionPhrase":"replaced the air filter","symbolName":"made.up.symbol","tintName":"violet","reminderIntervalDays":500}
+        """
+
+        let suggestion = try #require(ActivityIntelligence.decodeSuggestion(rawResponse, fallbackTitle: "Replace Air Filter"))
+
+        #expect(suggestion.actionPhrase == "replaced the air filter")
+        #expect(suggestion.symbolName == "sparkles")
+        #expect(suggestion.tintName == ActivitySuggestion.make(for: "Replace Air Filter").tintName)
+        #expect(suggestion.reminderIntervalDays == 365)
+    }
+
+    @MainActor
+    @Test func itemInitialHistoryKeepsOptionalNote() async throws {
+        let item = Item(
+            title: "Restaurant",
+            actionPhrase: "ate at a restaurant",
+            symbolName: "fork.knife",
+            tintName: "amber",
+            lastCompletedAt: .now,
+            notes: "Tried the new ramen place"
+        )
+
+        let firstLog = try #require(item.logs?.first)
+
+        #expect(firstLog.note == "Tried the new ramen place")
+    }
+
+    @MainActor
+    @Test func latestNoteDoesNotCarryForwardWhenNewLogHasNoNote() async throws {
+        let calendar = Calendar(identifier: .gregorian)
+        let previousDate = try #require(calendar.date(from: DateComponents(year: 2026, month: 5, day: 20)))
+        let today = try #require(calendar.date(from: DateComponents(year: 2026, month: 5, day: 25)))
+        let item = Item(
+            title: "Beer",
+            actionPhrase: "drank beer",
+            symbolName: "mug.fill",
+            tintName: "amber",
+            lastCompletedAt: previousDate,
+            notes: "Had an IPA"
+        )
+        let newLog = ActivityLog(completedAt: today)
+
+        item.addLog(newLog)
+        item.lastCompletedAt = today
+        item.notes = ""
+
+        #expect(item.latestNote.isEmpty)
+        #expect(item.sortedLogs.last?.note == "Had an IPA")
     }
 
 }

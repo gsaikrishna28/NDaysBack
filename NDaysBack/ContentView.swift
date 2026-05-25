@@ -5,62 +5,172 @@
 //  Created by Sai Krishna Gunda on 5/23/26.
 //
 
-import SwiftUI
 import SwiftData
+import SwiftUI
 
 struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
-    @Query private var items: [Item]
+    @Query(sort: \Item.lastCompletedAt, order: .forward) private var items: [Item]
+
+    @State private var activeSheet: ActiveSheet?
+
+    private let columns = [GridItem(.adaptive(minimum: 280), spacing: 16)]
 
     var body: some View {
-        NavigationSplitView {
-            List {
-                ForEach(items) { item in
-                    NavigationLink {
-                        Text("Item at \(item.timestamp, format: Date.FormatStyle(date: .numeric, time: .standard))")
-                    } label: {
-                        Text(item.timestamp, format: Date.FormatStyle(date: .numeric, time: .standard))
+        NavigationStack {
+            ZStack {
+                DaysBackBackground()
+
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        if items.isEmpty {
+                            EmptyActivitiesView(addAction: showAddSheet)
+                        } else {
+                            LazyVGrid(columns: columns, alignment: .leading, spacing: 16) {
+                                ForEach(items) { item in
+                                    ActivityCard(
+                                        item: item,
+                                        editAction: { activeSheet = .edit(item) },
+                                        historyAction: { activeSheet = .history(item) },
+                                        logTodayAction: { logToday(item) },
+                                        logWithNoteAction: { activeSheet = .log(item) },
+                                        deleteAction: { delete(item) }
+                                    )
+                                }
+                            }
+                        }
                     }
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 24)
+                    .frame(maxWidth: 1120)
+                    .frame(maxWidth: .infinity)
                 }
-                .onDelete(perform: deleteItems)
             }
-#if os(macOS)
-            .navigationSplitViewColumnWidth(min: 180, ideal: 200)
+            .navigationTitle("Days Back")
+#if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
 #endif
             .toolbar {
-#if os(iOS)
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    EditButton()
-                }
-#endif
-                ToolbarItem {
-                    Button(action: addItem) {
-                        Label("Add Item", systemImage: "plus")
+                ToolbarItem(placement: .primaryAction) {
+                    Button(action: showAddSheet) {
+                        Image(systemName: "plus")
                     }
+                    .accessibilityLabel("Add Activity")
+                    .daysBackProminentButton()
                 }
             }
-        } detail: {
-            Text("Select an item")
-        }
-    }
-
-    private func addItem() {
-        withAnimation {
-            let newItem = Item(timestamp: Date())
-            modelContext.insert(newItem)
-        }
-    }
-
-    private func deleteItems(offsets: IndexSet) {
-        withAnimation {
-            for index in offsets {
-                modelContext.delete(items[index])
+            .sheet(item: $activeSheet, content: sheetView)
+            .task {
+                seedMissingLogs()
             }
+        }
+    }
+
+    @ViewBuilder
+    private func sheetView(_ sheet: ActiveSheet) -> some View {
+        switch sheet {
+        case .add:
+            ActivityEditorView(mode: .add) { draft in
+                let item = draft.makeItem()
+                modelContext.insert(item)
+                Task { await ReminderScheduler.shared.refreshReminder(for: item) }
+            }
+        case .edit(let item):
+            ActivityEditorView(mode: .edit(item)) { draft in
+                update(item, with: draft)
+            }
+        case .history(let item):
+            ActivityHistoryView(item: item)
+        case .log(let item):
+            ActivityLogEditorView(item: item) { note in
+                logToday(item, note: note)
+            }
+        }
+    }
+
+    private func showAddSheet() {
+        activeSheet = .add
+    }
+
+    private func update(_ item: Item, with draft: ActivityDraft) {
+        let cleanedDraft = draft.cleaned()
+
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.82)) {
+            item.title = cleanedDraft.title
+            item.actionPhrase = cleanedDraft.actionPhrase
+            item.symbolName = cleanedDraft.symbolName
+            item.tintName = cleanedDraft.tintName
+            item.notes = cleanedDraft.notes
+            item.reminderEnabled = cleanedDraft.reminderEnabled
+            item.reminderIntervalDays = cleanedDraft.reminderIntervalDays
+
+            if let latestLog = item.sortedLogs.first {
+                latestLog.completedAt = cleanedDraft.lastCompletedAt
+                latestLog.note = cleanedDraft.notes
+            } else {
+                let log = ActivityLog(completedAt: cleanedDraft.lastCompletedAt, note: cleanedDraft.notes)
+                modelContext.insert(log)
+                item.addLog(log)
+            }
+
+            item.syncLastCompletedAtFromLogs()
+        }
+
+        Task { await ReminderScheduler.shared.refreshReminder(for: item) }
+    }
+
+    private func logToday(_ item: Item, note: String = "") {
+        let cleanedNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.82)) {
+            let log = ActivityLog(completedAt: .now, note: cleanedNote)
+            modelContext.insert(log)
+            item.addLog(log)
+            item.lastCompletedAt = log.completedAt
+            item.notes = cleanedNote
+        }
+
+        Task { await ReminderScheduler.shared.refreshReminder(for: item) }
+    }
+
+    private func delete(_ item: Item) {
+        Task { await ReminderScheduler.shared.cancelReminder(for: item) }
+
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.82)) {
+            modelContext.delete(item)
+        }
+    }
+
+    private func seedMissingLogs() {
+        for item in items where item.logCount == 0 {
+            let log = ActivityLog(completedAt: item.lastCompletedAt, note: item.notes)
+            modelContext.insert(log)
+            item.addLog(log)
+        }
+    }
+}
+
+private enum ActiveSheet: Identifiable {
+    case add
+    case edit(Item)
+    case history(Item)
+    case log(Item)
+
+    var id: String {
+        switch self {
+        case .add:
+            return "add"
+        case .edit(let item):
+            return "edit-\(item.persistentModelID)"
+        case .history(let item):
+            return "history-\(item.persistentModelID)"
+        case .log(let item):
+            return "log-\(item.persistentModelID)"
         }
     }
 }
 
 #Preview {
     ContentView()
-        .modelContainer(for: Item.self, inMemory: true)
+        .modelContainer(for: [Item.self, ActivityLog.self], inMemory: true)
 }
