@@ -73,6 +73,7 @@ struct ContentView: View {
             ActivityEditorView(mode: .add) { draft in
                 let item = draft.makeItem()
                 modelContext.insert(item)
+                saveContext()
                 Task { await ReminderScheduler.shared.refreshReminder(for: item) }
             }
         case .edit(let item):
@@ -116,6 +117,7 @@ struct ContentView: View {
             item.syncLastCompletedAtFromLogs()
         }
 
+        saveContext()
         Task { await ReminderScheduler.shared.refreshReminder(for: item) }
     }
 
@@ -130,6 +132,7 @@ struct ContentView: View {
             item.notes = cleanedNote
         }
 
+        saveContext()
         Task { await ReminderScheduler.shared.refreshReminder(for: item) }
     }
 
@@ -139,13 +142,30 @@ struct ContentView: View {
         withAnimation(.spring(response: 0.35, dampingFraction: 0.82)) {
             modelContext.delete(item)
         }
+
+        saveContext()
     }
 
     private func seedMissingLogs() {
+        var didSeedLogs = false
+
         for item in items where item.logCount == 0 {
             let log = ActivityLog(completedAt: item.lastCompletedAt, note: item.notes)
             modelContext.insert(log)
             item.addLog(log)
+            didSeedLogs = true
+        }
+
+        if didSeedLogs {
+            saveContext()
+        }
+    }
+
+    private func saveContext() {
+        do {
+            try modelContext.save()
+        } catch {
+            assertionFailure("Failed to save Days Back data: \(error)")
         }
     }
 }
