@@ -38,7 +38,8 @@ extension Item {
     }
 
     var timelineSentence: String {
-        "You \(actionPhrase) \(daysBack.sentenceLabel)."
+        guard logCount > 0 else { return "No memories logged yet." }
+        return "You \(actionPhrase) \(daysBack.sentenceLabel)."
     }
 
     var sortedLogs: [ActivityLog] {
@@ -47,7 +48,7 @@ extension Item {
 
     var latestNote: String {
         guard let latestLog = sortedLogs.first else {
-            return notes.trimmingCharacters(in: .whitespacesAndNewlines)
+            return ""
         }
 
         let logNote = latestLog.note.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -73,6 +74,7 @@ extension Item {
     }
 
     var reminderSummary: String {
+        guard logCount > 0 else { return "Log once to start reminders" }
         guard reminderEnabled else { return "No reminder set" }
         guard let nextReminderDate else { return "Reminder ready" }
 
@@ -85,6 +87,10 @@ extension Item {
         log.item = self
         existingLogs.append(log)
         logs = existingLogs
+    }
+
+    func removeLog(_ log: ActivityLog) {
+        logs = (logs ?? []).filter { $0 !== log }
     }
 
     func syncLastCompletedAtFromLogs() {

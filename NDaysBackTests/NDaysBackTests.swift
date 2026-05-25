@@ -113,4 +113,52 @@ struct NDaysBackTests {
         #expect(item.sortedLogs.last?.note == "Had an IPA")
     }
 
+    @MainActor
+    @Test func deletingLatestMemoryFallsBackToPreviousMemory() async throws {
+        let calendar = Calendar(identifier: .gregorian)
+        let earlierDate = try #require(calendar.date(from: DateComponents(year: 2026, month: 5, day: 10)))
+        let laterDate = try #require(calendar.date(from: DateComponents(year: 2026, month: 5, day: 20)))
+        let item = Item(
+            title: "Movie",
+            actionPhrase: "watched a movie",
+            symbolName: "film.fill",
+            tintName: "blue",
+            lastCompletedAt: earlierDate,
+            notes: "First watch"
+        )
+        let latestLog = ActivityLog(completedAt: laterDate, note: "Second watch")
+
+        item.addLog(latestLog)
+        item.syncLastCompletedAtFromLogs()
+        item.notes = item.sortedLogs.first?.note ?? ""
+        item.removeLog(latestLog)
+        item.syncLastCompletedAtFromLogs()
+        item.notes = item.sortedLogs.first?.note ?? ""
+
+        #expect(item.lastCompletedAt == earlierDate)
+        #expect(item.latestNote == "First watch")
+        #expect(item.logCount == 1)
+    }
+
+    @MainActor
+    @Test func deletingOnlyMemoryLeavesActivityWithoutTimeline() async throws {
+        let item = Item(
+            title: "Salon",
+            actionPhrase: "went to the salon",
+            symbolName: "scissors",
+            tintName: "teal",
+            lastCompletedAt: .now,
+            notes: "Trim"
+        )
+        let onlyLog = try #require(item.sortedLogs.first)
+
+        item.removeLog(onlyLog)
+        item.syncLastCompletedAtFromLogs()
+        item.notes = item.sortedLogs.first?.note ?? ""
+
+        #expect(item.logCount == 0)
+        #expect(item.latestNote.isEmpty)
+        #expect(item.timelineSentence == "No memories logged yet.")
+    }
+
 }

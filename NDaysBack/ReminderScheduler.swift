@@ -70,7 +70,9 @@ extension Item {
     }
 
     var nextReminderDate: Date? {
-        Calendar.current.date(
+        guard logCount > 0 else { return nil }
+
+        return Calendar.current.date(
             byAdding: .day,
             value: reminderIntervalDays,
             to: lastCompletedAt

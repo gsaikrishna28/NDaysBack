@@ -28,7 +28,7 @@ struct ActivityCard: View {
                         .font(.title3.weight(.bold))
                         .lineLimit(1)
 
-                    Text(item.lastCompletedAt.formatted(date: .abbreviated, time: .omitted))
+                    Text(item.lastLoggedAtLabel)
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
@@ -90,6 +90,7 @@ struct ActivityCard: View {
 struct ActivityHistoryView: View {
     @Environment(\.dismiss) private var dismiss
     let item: Item
+    let deleteMemoryAction: (ActivityLog) -> Void
 
     var body: some View {
         NavigationStack {
@@ -114,8 +115,22 @@ struct ActivityHistoryView: View {
                             Text("Memory trail")
                                 .font(.headline)
 
-                            ForEach(item.sortedLogs) { log in
-                                ActivityHistoryRow(item: item, log: log)
+                            if item.sortedLogs.isEmpty {
+                                ContentUnavailableView(
+                                    "No memories yet",
+                                    systemImage: "tray",
+                                    description: Text("Add a log when this happens again.")
+                                )
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 24)
+                            } else {
+                                ForEach(item.sortedLogs) { log in
+                                    ActivityHistoryRow(
+                                        item: item,
+                                        log: log,
+                                        deleteAction: { deleteMemoryAction(log) }
+                                    )
+                                }
                             }
                         }
                         .padding(18)
@@ -148,6 +163,7 @@ struct ActivityHistoryView: View {
 private struct ActivityHistoryRow: View {
     let item: Item
     let log: ActivityLog
+    let deleteAction: () -> Void
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -172,6 +188,14 @@ private struct ActivityHistoryRow: View {
             }
 
             Spacer()
+
+            Button(role: .destructive, action: deleteAction) {
+                Image(systemName: "trash")
+                    .font(.callout.weight(.semibold))
+                    .frame(width: 34, height: 34)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Delete Memory")
         }
         .padding(14)
         .daysBackGlass(cornerRadius: 18, tint: .white.opacity(0.1))
@@ -216,5 +240,12 @@ struct EmptyActivitiesView: View {
         .frame(maxWidth: .infinity)
         .padding(24)
         .daysBackGlass(cornerRadius: 28, tint: .white.opacity(0.12))
+    }
+}
+
+private extension Item {
+    var lastLoggedAtLabel: String {
+        guard logCount > 0 else { return "No memories yet" }
+        return lastCompletedAt.formatted(date: .abbreviated, time: .omitted)
     }
 }

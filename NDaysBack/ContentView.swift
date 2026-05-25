@@ -59,9 +59,6 @@ struct ContentView: View {
                 }
             }
             .sheet(item: $activeSheet, content: sheetView)
-            .task {
-                seedMissingLogs()
-            }
         }
     }
 
@@ -80,7 +77,9 @@ struct ContentView: View {
                 update(item, with: draft)
             }
         case .history(let item):
-            ActivityHistoryView(item: item)
+            ActivityHistoryView(item: item) { log in
+                delete(log, from: item)
+            }
         case .log(let item):
             ActivityLogEditorView(item: item) { draft in
                 log(item, with: draft)
@@ -137,6 +136,18 @@ struct ContentView: View {
         Task { await ReminderScheduler.shared.refreshReminder(for: item) }
     }
 
+    private func delete(_ log: ActivityLog, from item: Item) {
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.82)) {
+            item.removeLog(log)
+            modelContext.delete(log)
+            item.syncLastCompletedAtFromLogs()
+            item.notes = item.sortedLogs.first?.note.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        }
+
+        saveContext()
+        Task { await ReminderScheduler.shared.refreshReminder(for: item) }
+    }
+
     private func delete(_ item: Item) {
         Task { await ReminderScheduler.shared.cancelReminder(for: item) }
 
@@ -145,21 +156,6 @@ struct ContentView: View {
         }
 
         saveContext()
-    }
-
-    private func seedMissingLogs() {
-        var didSeedLogs = false
-
-        for item in items where item.logCount == 0 {
-            let log = ActivityLog(completedAt: item.lastCompletedAt, note: item.notes)
-            modelContext.insert(log)
-            item.addLog(log)
-            didSeedLogs = true
-        }
-
-        if didSeedLogs {
-            saveContext()
-        }
     }
 
     private func saveContext() {
