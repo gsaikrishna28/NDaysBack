@@ -43,8 +43,124 @@ struct SinceyTitleStatus: View {
     }
 }
 
+enum ActivityCardLayout {
+    case compact
+    case expanded
+}
+
+struct IPadActivityOverview: View {
+    let items: [Item]
+
+    private var loggedItems: [Item] {
+        items.filter { $0.logCount > 0 }
+    }
+
+    private var latestItem: Item? {
+        loggedItems.first
+    }
+
+    private var longestGapItem: Item? {
+        loggedItems.max { $0.daysBack.days < $1.daysBack.days }
+    }
+
+    private var totalMemories: Int {
+        items.reduce(0) { $0 + $1.logCount }
+    }
+
+    private var reminderCount: Int {
+        items.filter(\.reminderEnabled).count
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            HStack(alignment: .top, spacing: 18) {
+                latestMemory
+
+                Divider()
+                    .frame(height: 96)
+
+                metricGrid
+            }
+        }
+        .padding(22)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .daysBackGlass(cornerRadius: 28, tint: .white.opacity(0.13))
+        .accessibilityElement(children: .contain)
+    }
+
+    private var latestMemory: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label("Latest memory", systemImage: "sparkles")
+                .font(.headline.weight(.bold))
+
+            if let latestItem {
+                HStack(alignment: .center, spacing: 12) {
+                    Image(systemName: latestItem.symbolName)
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(latestItem.tint)
+                        .frame(width: 46, height: 46)
+                        .daysBackGlass(cornerRadius: 16, tint: latestItem.tint.opacity(0.2))
+
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(latestItem.title)
+                            .font(.title3.weight(.bold))
+                            .lineLimit(1)
+
+                        Text(latestItem.timelineSentence)
+                            .font(.callout.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                }
+            } else {
+                Text("No memories logged yet")
+                    .font(.callout.weight(.semibold))
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var metricGrid: some View {
+        Grid(horizontalSpacing: 22, verticalSpacing: 14) {
+            GridRow {
+                overviewMetric(title: "Activities", value: "\(items.count)", symbolName: "square.grid.2x2")
+                overviewMetric(title: "Memories", value: "\(totalMemories)", symbolName: "clock.badge.checkmark")
+            }
+
+            GridRow {
+                overviewMetric(title: "Nudges", value: "\(reminderCount)", symbolName: "bell")
+                overviewMetric(title: "Longest gap", value: longestGapLabel, symbolName: "calendar")
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var longestGapLabel: String {
+        guard let longestGapItem else { return "None" }
+        return longestGapItem.daysBack.shortLabel
+    }
+
+    private func overviewMetric(title: String, value: String, symbolName: String) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Label(title, systemImage: symbolName)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+
+            Text(value)
+                .font(.title3.weight(.bold))
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        .frame(minWidth: 120, maxWidth: .infinity, alignment: .leading)
+    }
+}
+
 struct ActivityCard: View {
     let item: Item
+    let layout: ActivityCardLayout
     let editAction: () -> Void
     let historyAction: () -> Void
     let logAction: () -> Void
@@ -63,7 +179,17 @@ struct ActivityCard: View {
         }
     }
 
+    @ViewBuilder
     private var cardContent: some View {
+        switch layout {
+        case .compact:
+            compactCardContent
+        case .expanded:
+            expandedCardContent
+        }
+    }
+
+    private var compactCardContent: some View {
         HStack(alignment: .center, spacing: 12) {
             Button(action: historyAction) {
                 HStack(alignment: .center, spacing: 12) {
@@ -96,6 +222,91 @@ struct ActivityCard: View {
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .daysBackGlass(cornerRadius: 22, tint: item.tint.opacity(0.1), interactive: true)
+        .opacity(hasAppeared ? 1 : 0)
+        .scaleEffect(hasAppeared ? 1 : 0.96)
+        .offset(y: hasAppeared ? 0 : 12)
+        .blur(radius: hasAppeared ? 0 : 4)
+        .animation(.spring(response: 0.42, dampingFraction: 0.82), value: hasAppeared)
+        .animation(.snappy(duration: 0.28), value: item.logCount)
+        .animation(.snappy(duration: 0.28), value: item.lastCompletedAt)
+        .onAppear {
+            hasAppeared = true
+        }
+        .accessibilityElement(children: .contain)
+    }
+
+    private var expandedCardContent: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .center, spacing: 12) {
+                icon
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(item.title)
+                        .font(.title3.weight(.bold))
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+
+                    Text(item.compactMetadata)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+
+                Spacer(minLength: 0)
+
+                ageBadge
+                overflowMenu
+            }
+
+            Button(action: historyAction) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(item.activitySummary)
+                        .font(.headline.weight(.semibold))
+                        .foregroundStyle(.primary)
+                        .lineLimit(2)
+                        .contentTransition(.numericText())
+
+                    if item.reminderEnabled {
+                        Label(item.reminderSummary, systemImage: "bell.fill")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+
+                    if !item.latestNote.isEmpty {
+                        Text(item.latestNote)
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(item.timelineSentence)
+
+            Spacer(minLength: 0)
+
+            HStack(spacing: 10) {
+                Button(action: historyAction) {
+                    Label("History", systemImage: "clock")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.plain)
+                .daysBackGlass(cornerRadius: 16, tint: .white.opacity(0.12), interactive: true)
+
+                Button(action: logAction) {
+                    Label("Log", systemImage: "plus")
+                        .frame(maxWidth: .infinity)
+                        .symbolEffect(.bounce, value: item.logCount)
+                }
+                .daysBackProminentButton()
+            }
+            .font(.callout.weight(.semibold))
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, minHeight: 210, alignment: .leading)
+        .daysBackGlass(cornerRadius: 26, tint: item.tint.opacity(0.11), interactive: true)
         .opacity(hasAppeared ? 1 : 0)
         .scaleEffect(hasAppeared ? 1 : 0.96)
         .offset(y: hasAppeared ? 0 : 12)

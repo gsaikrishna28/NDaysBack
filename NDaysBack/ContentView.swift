@@ -7,6 +7,9 @@
 
 import SwiftData
 import SwiftUI
+#if os(iOS)
+import UIKit
+#endif
 
 struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
@@ -16,8 +19,6 @@ struct ContentView: View {
     @State private var activeSheet: ActiveSheet?
     @State private var searchText = ""
     @State private var iCloudSyncStatus = ICloudSyncStatus()
-
-    private let columns = [GridItem(.adaptive(minimum: 280), spacing: 16)]
 
     private var sortedItems: [Item] {
         items.sorted { lhs, rhs in
@@ -39,6 +40,22 @@ struct ContentView: View {
         return sortedItems.filter { $0.matchesSearch(trimmedSearchText) }
     }
 
+    private var isIPadLayout: Bool {
+#if os(iOS)
+        UIDevice.current.userInterfaceIdiom == .pad
+#else
+        false
+#endif
+    }
+
+    private var columns: [GridItem] {
+        [GridItem(.adaptive(minimum: isIPadLayout ? 330 : 280), spacing: isIPadLayout ? 18 : 16)]
+    }
+
+    private var contentMaxWidth: CGFloat {
+        isIPadLayout ? 1240 : 1120
+    }
+
     var body: some View {
         NavigationStack {
             ZStack {
@@ -56,10 +73,16 @@ struct ContentView: View {
                             )
                             .transition(.scale(scale: 0.96).combined(with: .opacity))
                         } else {
+                            if isIPadLayout && searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                                IPadActivityOverview(items: sortedItems)
+                                    .transition(.move(edge: .top).combined(with: .opacity))
+                            }
+
                             LazyVGrid(columns: columns, alignment: .leading, spacing: 16) {
                                 ForEach(filteredItems) { item in
                                     ActivityCard(
                                         item: item,
+                                        layout: isIPadLayout ? .expanded : .compact,
                                         editAction: { activeSheet = .edit(item) },
                                         historyAction: { activeSheet = .history(item) },
                                         logAction: { activeSheet = .log(item) },
@@ -75,9 +98,9 @@ struct ContentView: View {
                             }
                         }
                     }
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 24)
-                    .frame(maxWidth: 1120)
+                    .padding(.horizontal, isIPadLayout ? 28 : 20)
+                    .padding(.vertical, isIPadLayout ? 28 : 24)
+                    .frame(maxWidth: contentMaxWidth)
                     .frame(maxWidth: .infinity)
                     .animation(.snappy(duration: 0.28), value: filteredItems.count)
                     .animation(.snappy(duration: 0.28), value: searchText)
