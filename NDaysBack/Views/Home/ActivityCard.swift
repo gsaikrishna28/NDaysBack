@@ -231,7 +231,7 @@ struct ActivityCard: View {
                 .frame(width: 34, height: 34)
         }
         .buttonStyle(.plain)
-        .daysBackGlass(cornerRadius: 12, tint: .white.opacity(0.12), interactive: true)
+        .daysBackGlass(cornerRadius: 12, tint: .clear, interactive: true)
         .accessibilityLabel("More options for \(item.title)")
     }
 }
@@ -248,4 +248,3 @@ private extension View {
             .animation(.snappy(duration: 0.28), value: item.lastCompletedAt)
     }
 }
-

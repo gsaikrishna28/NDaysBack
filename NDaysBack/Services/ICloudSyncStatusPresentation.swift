@@ -39,9 +39,9 @@ extension ICloudSyncStatus.State {
     func subtitle(lastCheckedAt: Date?) -> String {
         switch self {
         case .checking:
-            return "Syncing..."
+            return "Checking iCloud"
         case .available:
-            return syncedLabel(lastCheckedAt: lastCheckedAt)
+            return readyLabel(lastCheckedAt: lastCheckedAt)
         case .noAccount:
             return "Sign in to iCloud"
         case .restricted:
@@ -64,18 +64,17 @@ extension ICloudSyncStatus.State {
         }
     }
 
-    private func syncedLabel(lastCheckedAt: Date?) -> String {
-        guard let lastCheckedAt else { return "Synced" }
+    private func readyLabel(lastCheckedAt: Date?) -> String {
+        guard let lastCheckedAt else { return "iCloud ready" }
 
         let elapsedSeconds = max(0, Date.now.timeIntervalSince(lastCheckedAt))
         switch elapsedSeconds {
         case 0..<60:
-            return "Synced just now"
+            return "iCloud ready"
         case 60..<3_600:
-            return "Synced \(Int(elapsedSeconds / 60))m ago"
+            return "iCloud checked \(Int(elapsedSeconds / 60))m ago"
         default:
-            return "Synced \(lastCheckedAt.formatted(date: .omitted, time: .shortened))"
+            return "iCloud checked \(lastCheckedAt.formatted(date: .omitted, time: .shortened))"
         }
     }
 }
-
