@@ -8,17 +8,35 @@
 import SwiftUI
 
 struct DaysBackBackground: View {
+    @State private var isBreathing = false
+
     var body: some View {
         LinearGradient(
-            colors: [
-                Color(red: 0.96, green: 0.98, blue: 1.0),
-                Color(red: 0.93, green: 0.96, blue: 0.91),
-                Color(red: 1.0, green: 0.95, blue: 0.9)
-            ],
-            startPoint: .topLeading,
-            endPoint: .bottomTrailing
+            colors: isBreathing ? alternateColors : baseColors,
+            startPoint: isBreathing ? .topTrailing : .topLeading,
+            endPoint: isBreathing ? .bottomLeading : .bottomTrailing
         )
         .ignoresSafeArea()
+        .animation(.easeInOut(duration: 8).repeatForever(autoreverses: true), value: isBreathing)
+        .onAppear {
+            isBreathing = true
+        }
+    }
+
+    private var baseColors: [Color] {
+        [
+            Color(red: 0.96, green: 0.98, blue: 1.0),
+            Color(red: 0.93, green: 0.96, blue: 0.91),
+            Color(red: 1.0, green: 0.95, blue: 0.9)
+        ]
+    }
+
+    private var alternateColors: [Color] {
+        [
+            Color(red: 0.95, green: 0.99, blue: 0.98),
+            Color(red: 0.96, green: 0.96, blue: 1.0),
+            Color(red: 1.0, green: 0.96, blue: 0.88)
+        ]
     }
 }
 

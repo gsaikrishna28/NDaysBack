@@ -51,14 +51,17 @@ struct ContentView: View {
                             lastCheckedAt: iCloudSyncStatus.lastCheckedAt,
                             refreshAction: refreshICloudStatus
                         )
+                        .transition(.move(edge: .top).combined(with: .opacity))
 
                         if items.isEmpty {
                             EmptyActivitiesView(addAction: showAddSheet)
+                                .transition(.scale(scale: 0.96).combined(with: .opacity))
                         } else if filteredItems.isEmpty {
                             SearchEmptyActivitiesView(
                                 searchText: searchText,
                                 clearAction: clearSearch
                             )
+                            .transition(.scale(scale: 0.96).combined(with: .opacity))
                         } else {
                             LazyVGrid(columns: columns, alignment: .leading, spacing: 16) {
                                 ForEach(filteredItems) { item in
@@ -69,6 +72,12 @@ struct ContentView: View {
                                         logAction: { activeSheet = .log(item) },
                                         deleteAction: { delete(item) }
                                     )
+                                    .transition(
+                                        .asymmetric(
+                                            insertion: .scale(scale: 0.94).combined(with: .opacity),
+                                            removal: .scale(scale: 0.98).combined(with: .opacity)
+                                        )
+                                    )
                                 }
                             }
                         }
@@ -77,6 +86,9 @@ struct ContentView: View {
                     .padding(.vertical, 24)
                     .frame(maxWidth: 1120)
                     .frame(maxWidth: .infinity)
+                    .animation(.snappy(duration: 0.28), value: filteredItems.count)
+                    .animation(.snappy(duration: 0.28), value: searchText)
+                    .animation(.spring(response: 0.34, dampingFraction: 0.86), value: iCloudSyncStatus.state)
                 }
             }
             .navigationTitle("Sincey")

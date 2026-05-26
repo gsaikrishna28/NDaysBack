@@ -54,6 +54,8 @@ struct ActivityCard: View {
     let logAction: () -> Void
     let deleteAction: () -> Void
 
+    @State private var hasAppeared = false
+
     @ViewBuilder
     var body: some View {
         if #available(iOS 26.0, macOS 26.0, visionOS 26.0, *) {
@@ -88,6 +90,7 @@ struct ActivityCard: View {
                         .font(.headline.weight(.bold))
                         .foregroundStyle(Color.accentColor)
                         .frame(width: 42, height: 42)
+                        .symbolEffect(.bounce, value: item.logCount)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Log \(item.title)")
@@ -97,6 +100,16 @@ struct ActivityCard: View {
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .daysBackGlass(cornerRadius: 22, tint: item.tint.opacity(0.1), interactive: true)
+        .opacity(hasAppeared ? 1 : 0)
+        .scaleEffect(hasAppeared ? 1 : 0.96)
+        .offset(y: hasAppeared ? 0 : 12)
+        .blur(radius: hasAppeared ? 0 : 4)
+        .animation(.spring(response: 0.42, dampingFraction: 0.82), value: hasAppeared)
+        .animation(.snappy(duration: 0.28), value: item.logCount)
+        .animation(.snappy(duration: 0.28), value: item.lastCompletedAt)
+        .onAppear {
+            hasAppeared = true
+        }
         .accessibilityElement(children: .contain)
     }
 
@@ -152,6 +165,8 @@ struct ActivityCard: View {
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
             .background(item.tint.opacity(0.14), in: Capsule())
+            .contentTransition(.numericText())
+            .animation(.bouncy(duration: 0.35), value: item.compactDaysBackLabel)
             .accessibilityLabel(item.daysBackAccessibilityLabel)
     }
 
