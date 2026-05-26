@@ -13,6 +13,7 @@ struct ContentView: View {
     @Query(sort: \Item.lastCompletedAt, order: .reverse) private var items: [Item]
 
     @State private var activeSheet: ActiveSheet?
+    @State private var searchText = ""
 
     private let columns = [GridItem(.adaptive(minimum: 280), spacing: 16)]
 
@@ -30,6 +31,12 @@ struct ContentView: View {
         }
     }
 
+    private var filteredItems: [Item] {
+        let trimmedSearchText = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedSearchText.isEmpty else { return sortedItems }
+        return sortedItems.filter { $0.matchesSearch(trimmedSearchText) }
+    }
+
     var body: some View {
         NavigationStack {
             ZStack {
@@ -39,9 +46,14 @@ struct ContentView: View {
                     VStack(alignment: .leading, spacing: 16) {
                         if items.isEmpty {
                             EmptyActivitiesView(addAction: showAddSheet)
+                        } else if filteredItems.isEmpty {
+                            SearchEmptyActivitiesView(
+                                searchText: searchText,
+                                clearAction: clearSearch
+                            )
                         } else {
                             LazyVGrid(columns: columns, alignment: .leading, spacing: 16) {
-                                ForEach(sortedItems) { item in
+                                ForEach(filteredItems) { item in
                                     ActivityCard(
                                         item: item,
                                         editAction: { activeSheet = .edit(item) },
@@ -60,6 +72,7 @@ struct ContentView: View {
                 }
             }
             .navigationTitle("Days Back")
+            .searchable(text: $searchText, prompt: "Search activities")
 #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
 #endif
@@ -103,6 +116,10 @@ struct ContentView: View {
 
     private func showAddSheet() {
         activeSheet = .add
+    }
+
+    private func clearSearch() {
+        searchText = ""
     }
 
     private func update(_ item: Item, with draft: ActivityDraft) {

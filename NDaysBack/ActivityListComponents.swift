@@ -243,6 +243,40 @@ struct EmptyActivitiesView: View {
     }
 }
 
+struct SearchEmptyActivitiesView: View {
+    let searchText: String
+    let clearAction: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 38, weight: .semibold))
+                .foregroundStyle(.secondary)
+                .frame(width: 64, height: 64)
+                .daysBackGlass(cornerRadius: 22, tint: .white.opacity(0.14))
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text("No matches")
+                    .font(.title2.weight(.bold))
+
+                Text("Nothing matched \"\(searchText)\".")
+                    .font(.body)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Button(action: clearAction) {
+                Label("Clear search", systemImage: "xmark")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(24)
+        .daysBackGlass(cornerRadius: 28, tint: .white.opacity(0.12))
+    }
+}
+
 private extension Item {
     var lastLoggedAtLabel: String {
         guard logCount > 0 else { return "No memories yet" }

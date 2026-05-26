@@ -114,6 +114,24 @@ struct NDaysBackTests {
     }
 
     @MainActor
+    @Test func activitySearchMatchesTitleActionAndMemoryNotes() async throws {
+        let item = Item(
+            title: "Restaurant",
+            actionPhrase: "ate at a restaurant",
+            symbolName: "fork.knife",
+            tintName: "amber",
+            lastCompletedAt: .now,
+            notes: "Tried ramen"
+        )
+        item.addLog(ActivityLog(completedAt: .now, note: "Spicy miso"))
+
+        #expect(item.matchesSearch("restaurant"))
+        #expect(item.matchesSearch("ate restaurant"))
+        #expect(item.matchesSearch("spicy"))
+        #expect(!item.matchesSearch("movie"))
+    }
+
+    @MainActor
     @Test func deletingLatestMemoryFallsBackToPreviousMemory() async throws {
         let calendar = Calendar(identifier: .gregorian)
         let earlierDate = try #require(calendar.date(from: DateComponents(year: 2026, month: 5, day: 10)))

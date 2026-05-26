@@ -73,6 +73,24 @@ extension Item {
         }
     }
 
+    func matchesSearch(_ query: String) -> Bool {
+        let searchTerms = query
+            .split(whereSeparator: \.isWhitespace)
+            .map(String.init)
+
+        guard !searchTerms.isEmpty else { return true }
+
+        let searchableText = ([title, actionPhrase, notes] + sortedLogs.map(\.note))
+            .joined(separator: " ")
+
+        return searchTerms.allSatisfy { term in
+            searchableText.range(
+                of: term,
+                options: [.caseInsensitive, .diacriticInsensitive]
+            ) != nil
+        }
+    }
+
     var reminderSummary: String {
         guard logCount > 0 else { return "Log once to start reminders" }
         guard reminderEnabled else { return "No reminder set" }
