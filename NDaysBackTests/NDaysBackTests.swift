@@ -35,6 +35,19 @@ struct NDaysBackTests {
         let carWash = ActivitySuggestion.make(for: "Car Wash")
         #expect(carWash.actionPhrase == "washed the car")
         #expect(carWash.symbolName == "car.fill")
+
+        let dentalCheck = ActivitySuggestion.make(for: "Dental Check")
+        #expect(dentalCheck.actionPhrase == "had a dental checkup")
+        #expect(dentalCheck.symbolName == "cross.case.fill")
+        #expect(dentalCheck.reminderIntervalDays == 180)
+
+        let doctorAppointment = ActivitySuggestion.make(for: "Doctor Appointment")
+        #expect(doctorAppointment.actionPhrase == "had a doctor appointment")
+        #expect(doctorAppointment.symbolName == "cross.case.fill")
+        #expect(doctorAppointment.reminderIntervalDays == 365)
+
+        let eyeCheck = ActivitySuggestion.make(for: "Eye Check")
+        #expect(eyeCheck.actionPhrase == "had an eye exam")
     }
 
     @MainActor
@@ -71,6 +84,20 @@ struct NDaysBackTests {
         #expect(suggestion.actionPhrase == "replaced the air filter")
         #expect(suggestion.symbolName == "sparkles")
         #expect(suggestion.tintName == ActivitySuggestion.make(for: "Replace Air Filter").tintName)
+        #expect(suggestion.reminderIntervalDays == 365)
+    }
+
+    @MainActor
+    @Test func activityIntelligenceReplacesGenericLoggedPhraseForKnownActivities() async throws {
+        let rawResponse = """
+        {"actionPhrase":"logged doctor appointment","symbolName":"cross.case.fill","tintName":"teal","reminderIntervalDays":365}
+        """
+
+        let suggestion = try #require(ActivityIntelligence.decodeSuggestion(rawResponse, fallbackTitle: "Doctor Appointment"))
+
+        #expect(suggestion.actionPhrase == "had a doctor appointment")
+        #expect(suggestion.symbolName == "cross.case.fill")
+        #expect(suggestion.tintName == "teal")
         #expect(suggestion.reminderIntervalDays == 365)
     }
 

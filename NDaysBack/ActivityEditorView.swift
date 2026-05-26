@@ -22,14 +22,56 @@ struct ActivityEditorView: View {
         }
     }
 
+    fileprivate enum SaveFlowState: Equatable {
+        case idle
+        case classifying
+        case saving
+
+        var isActive: Bool {
+            self != .idle
+        }
+
+        var symbolName: String {
+            switch self {
+            case .idle:
+                return "checkmark"
+            case .classifying:
+                return "sparkles"
+            case .saving:
+                return "checkmark.circle.fill"
+            }
+        }
+
+        var message: String {
+            switch self {
+            case .idle:
+                return ""
+            case .classifying:
+                return "Choosing the right wording and icon..."
+            case .saving:
+                return "Saving memory..."
+            }
+        }
+
+        var accessibilityLabel: String {
+            switch self {
+            case .idle:
+                return "Done"
+            case .classifying:
+                return "Using on-device intelligence"
+            case .saving:
+                return "Saving memory"
+            }
+        }
+    }
+
     @Environment(\.dismiss) private var dismiss
 
     let mode: Mode
     let onSave: (ActivityDraft) -> Void
 
     @State private var draft: ActivityDraft
-    @State private var intelligenceState: ActivityIntelligence.State = .unavailable
-    @State private var isSaving = false
+    @State private var saveFlowState: SaveFlowState = .idle
     @State private var showsSentenceWording = false
 
     init(mode: Mode, onSave: @escaping (ActivityDraft) -> Void) {
@@ -60,6 +102,16 @@ struct ActivityEditorView: View {
                     .padding(16)
                 }
                 .scrollIndicators(.hidden)
+
+                if saveFlowState.isActive {
+                    VStack {
+                        Spacer()
+                        SaveFlowStatusView(state: saveFlowState)
+                            .padding(.horizontal, 16)
+                            .padding(.bottom, 20)
+                    }
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
             }
             .navigationTitle(mode.title)
 #if os(iOS)
@@ -71,33 +123,31 @@ struct ActivityEditorView: View {
                         Image(systemName: "xmark")
                     }
                     .accessibilityLabel("Close")
-                        .disabled(isSaving)
+                        .disabled(saveFlowState.isActive)
                         .keyboardShortcut(.cancelAction)
                 }
 
                 ToolbarItem(placement: .confirmationAction) {
                     Button(action: save) {
-                        if isSaving {
+                        if saveFlowState.isActive {
                             ProgressView()
                                 .controlSize(.small)
                         } else {
                             Image(systemName: "checkmark")
                         }
                     }
-                    .accessibilityLabel("Done")
+                    .accessibilityLabel(saveFlowState.accessibilityLabel)
                     .disabled(!canSave)
                     .keyboardShortcut(.defaultAction)
                     .daysBackProminentButton()
                 }
             }
-        }
-        .task {
-            intelligenceState = ActivityIntelligence.shared.state
+            .animation(.spring(response: 0.28, dampingFraction: 0.86), value: saveFlowState)
         }
     }
 
     private var canSave: Bool {
-        draft.isValid && !isSaving
+        draft.isValid && !saveFlowState.isActive
     }
 
     private var detailsPanel: some View {
@@ -183,13 +233,12 @@ struct ActivityEditorView: View {
     private func saveActivity() async {
         guard canSave else { return }
 
-        isSaving = true
         var savingDraft = draft
         let title = savingDraft.title.trimmingCharacters(in: .whitespacesAndNewlines)
         let currentIntelligenceState = ActivityIntelligence.shared.state
-        intelligenceState = currentIntelligenceState
 
         if mode.isAdding, !title.isEmpty, currentIntelligenceState == .available {
+            saveFlowState = .classifying
             let suggestion = await ActivityIntelligence.shared.suggestion(for: title)
             savingDraft.intelligentSuggestion = suggestion
 
@@ -199,8 +248,8 @@ struct ActivityEditorView: View {
             }
         }
 
+        saveFlowState = .saving
         onSave(savingDraft.cleaned())
-        isSaving = false
         dismiss()
     }
 }
@@ -226,6 +275,27 @@ struct EditorPanel<Content: View>: View {
         }
         .padding(12)
         .daysBackGlass(cornerRadius: 20, tint: .white.opacity(0.12))
+    }
+}
+
+private struct SaveFlowStatusView: View {
+    let state: ActivityEditorView.SaveFlowState
+
+    var body: some View {
+        Label {
+            Text(state.message)
+                .font(.callout.weight(.semibold))
+                .lineLimit(2)
+                .multilineTextAlignment(.leading)
+        } icon: {
+            Image(systemName: state.symbolName)
+                .symbolEffect(.pulse, options: .repeating, value: state)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .daysBackGlass(cornerRadius: 18, tint: .white.opacity(0.22))
+        .accessibilityElement(children: .combine)
     }
 }
 

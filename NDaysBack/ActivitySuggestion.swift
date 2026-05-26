@@ -116,8 +116,12 @@ struct ActivitySuggestion: Codable, Equatable {
             return ActivitySuggestion(actionPhrase: "practiced \(lowercased)", symbolName: "figure.mind.and.body", tintName: "teal")
         }
 
-        if matches(lowercased, "doctor", "dentist", "therapy", "therapist", "clinic", "checkup", "check up") {
-            return ActivitySuggestion(actionPhrase: "visited \(article(for: lowercased)) \(lowercased)", symbolName: "cross.case.fill", tintName: "teal")
+        if matches(lowercased, "dental", "dentist", "teeth", "tooth", "orthodontist") {
+            return ActivitySuggestion(actionPhrase: "had a dental checkup", symbolName: "cross.case.fill", tintName: "teal", reminderIntervalDays: 180)
+        }
+
+        if matches(lowercased, "doctor", "physician", "clinic", "medical", "health check", "annual physical", "physical", "checkup", "check up", "eye exam", "eye check", "vision", "optometrist", "therapy", "therapist", "vaccination", "vaccine") {
+            return healthcareSuggestion(for: lowercased)
         }
 
         if matches(lowercased, "medicine", "meds", "pill", "vitamin", "supplement") {
@@ -204,13 +208,19 @@ struct ActivitySuggestion: Codable, Equatable {
             return ActivitySuggestion(actionPhrase: "", symbolName: "sparkles", tintName: "teal")
         }
 
-        return ActivitySuggestion(actionPhrase: "logged \(lowercased)", symbolName: "sparkles", tintName: tintName(for: lowercased))
+        return ActivitySuggestion(actionPhrase: genericActionPhrase(for: title), symbolName: "sparkles", tintName: tintName(for: lowercased))
     }
 
     static func displayTitle(for rawTitle: String) -> String {
         let title = normalized(rawTitle)
         guard !title.contains(where: { $0.isUppercase }) else { return title }
         return title.localizedCapitalized
+    }
+
+    static func genericActionPhrase(for rawTitle: String) -> String {
+        let title = normalized(rawTitle).lowercased()
+        guard !title.isEmpty else { return "" }
+        return "logged \(title)"
     }
 
     private static func normalized(_ rawTitle: String) -> String {
@@ -227,6 +237,34 @@ struct ActivitySuggestion: Codable, Equatable {
     private static func article(for word: String) -> String {
         guard let first = word.first else { return "a" }
         return "aeiou".contains(first) ? "an" : "a"
+    }
+
+    private static func healthcareSuggestion(for title: String) -> ActivitySuggestion {
+        if matches(title, "eye exam", "eye check", "vision", "optometrist") {
+            return ActivitySuggestion(actionPhrase: "had an eye exam", symbolName: "cross.case.fill", tintName: "teal", reminderIntervalDays: 365)
+        }
+
+        if matches(title, "therapy", "therapist") {
+            return ActivitySuggestion(actionPhrase: "went to therapy", symbolName: "cross.case.fill", tintName: "teal", reminderIntervalDays: 14)
+        }
+
+        if matches(title, "vaccination", "vaccine") {
+            return ActivitySuggestion(actionPhrase: "got a vaccine", symbolName: "cross.case.fill", tintName: "teal", reminderIntervalDays: 365)
+        }
+
+        if matches(title, "annual physical", "physical") {
+            return ActivitySuggestion(actionPhrase: "had a physical", symbolName: "cross.case.fill", tintName: "teal", reminderIntervalDays: 365)
+        }
+
+        if matches(title, "checkup", "check up", "health check") {
+            return ActivitySuggestion(actionPhrase: "had a health checkup", symbolName: "cross.case.fill", tintName: "teal", reminderIntervalDays: 365)
+        }
+
+        if matches(title, "doctor", "physician", "clinic", "medical") {
+            return ActivitySuggestion(actionPhrase: "had a doctor appointment", symbolName: "cross.case.fill", tintName: "teal", reminderIntervalDays: 365)
+        }
+
+        return ActivitySuggestion(actionPhrase: "had a medical appointment", symbolName: "cross.case.fill", tintName: "teal", reminderIntervalDays: 365)
     }
 
     private static func tintName(for title: String) -> String {

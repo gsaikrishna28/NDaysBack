@@ -69,6 +69,8 @@ final class ActivityIntelligence {
     Return only compact JSON. Do not include markdown.
     The JSON keys are actionPhrase, symbolName, tintName, reminderIntervalDays.
     actionPhrase must fit after the word "You", such as "watched a movie" or "called mom".
+    Prefer a natural verb phrase. Avoid generic phrases like "logged dental check" when a common phrase exists.
+    For healthcare appointments and checkups, use phrases like "had a dental checkup", "had a doctor appointment", "had an eye exam", or "went to therapy".
     symbolName must be one allowed SF Symbol.
     tintName must be one allowed tint.
     reminderIntervalDays should be a practical default from 1 to 365.
@@ -87,12 +89,21 @@ final class ActivityIntelligence {
 
         Example:
         {"actionPhrase":"watched a movie","symbolName":"film.fill","tintName":"indigo","reminderIntervalDays":30}
+
+        Dental example:
+        {"actionPhrase":"had a dental checkup","symbolName":"cross.case.fill","tintName":"teal","reminderIntervalDays":180}
+
+        Doctor appointment example:
+        {"actionPhrase":"had a doctor appointment","symbolName":"cross.case.fill","tintName":"teal","reminderIntervalDays":365}
         """
     }
 
     private static func validated(_ suggestion: ActivitySuggestion, fallbackTitle: String) -> ActivitySuggestion? {
         let fallback = ActivitySuggestion.make(for: fallbackTitle)
-        let actionPhrase = suggestion.actionPhrase.trimmingCharacters(in: .whitespacesAndNewlines)
+        let decodedActionPhrase = suggestion.actionPhrase.trimmingCharacters(in: .whitespacesAndNewlines)
+        let actionPhrase = shouldPreferFallbackAction(decodedActionPhrase, fallback: fallback)
+            ? fallback.actionPhrase
+            : decodedActionPhrase
         let symbolName = ActivitySuggestion.allowedSymbolNames.contains(suggestion.symbolName)
             ? suggestion.symbolName
             : fallback.symbolName
@@ -109,6 +120,15 @@ final class ActivityIntelligence {
             tintName: tintName,
             reminderIntervalDays: reminderIntervalDays
         )
+    }
+
+    private static func shouldPreferFallbackAction(_ actionPhrase: String, fallback: ActivitySuggestion) -> Bool {
+        let action = actionPhrase.lowercased()
+        let fallbackAction = fallback.actionPhrase.lowercased()
+
+        return action.hasPrefix("logged ")
+            && !fallbackAction.hasPrefix("logged ")
+            && !fallbackAction.isEmpty
     }
 
     private static func extractJSONObject(from text: String) -> String {
