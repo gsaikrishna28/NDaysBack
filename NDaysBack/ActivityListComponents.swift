@@ -7,6 +7,46 @@
 
 import SwiftUI
 
+struct ICloudSyncStatusBanner: View {
+    let state: ICloudSyncStatus.State
+    let lastCheckedAt: Date?
+    let refreshAction: () -> Void
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: state.symbolName)
+                .font(.headline.weight(.semibold))
+                .foregroundStyle(state.tint)
+                .frame(width: 34, height: 34)
+                .daysBackGlass(cornerRadius: 12, tint: state.tint.opacity(0.16))
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(state.title)
+                    .font(.subheadline.weight(.bold))
+                    .lineLimit(1)
+
+                Text(state.message(lastCheckedAt: lastCheckedAt))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+            }
+
+            Spacer(minLength: 8)
+
+            Button(action: refreshAction) {
+                Image(systemName: "arrow.clockwise")
+                    .font(.caption.weight(.bold))
+                    .frame(width: 30, height: 30)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Refresh iCloud Sync Status")
+            .daysBackGlass(cornerRadius: 10, tint: .white.opacity(0.12), interactive: true)
+        }
+        .padding(12)
+        .daysBackGlass(cornerRadius: 20, tint: state.tint.opacity(0.08))
+    }
+}
+
 struct ActivityCard: View {
     let item: Item
     let editAction: () -> Void
@@ -382,5 +422,79 @@ private extension String {
     var sentenceCased: String {
         guard let first else { return self }
         return first.uppercased() + String(dropFirst())
+    }
+}
+
+private extension ICloudSyncStatus.State {
+    var title: String {
+        switch self {
+        case .checking:
+            return "Checking iCloud"
+        case .available:
+            return "iCloud sync ready"
+        case .noAccount:
+            return "Sign in to iCloud"
+        case .restricted:
+            return "iCloud sync restricted"
+        case .temporarilyUnavailable:
+            return "iCloud temporarily unavailable"
+        case .couldNotDetermine:
+            return "iCloud status unknown"
+        case .error:
+            return "iCloud sync needs attention"
+        }
+    }
+
+    var symbolName: String {
+        switch self {
+        case .checking:
+            return "icloud.and.arrow.up"
+        case .available:
+            return "icloud.fill"
+        case .noAccount:
+            return "person.crop.circle.badge.exclamationmark"
+        case .restricted:
+            return "lock.icloud.fill"
+        case .temporarilyUnavailable:
+            return "icloud.slash"
+        case .couldNotDetermine:
+            return "questionmark.icloud"
+        case .error:
+            return "exclamationmark.icloud"
+        }
+    }
+
+    var tint: Color {
+        switch self {
+        case .available:
+            return .blue
+        case .checking, .couldNotDetermine:
+            return .teal
+        case .noAccount, .restricted, .temporarilyUnavailable, .error:
+            return .orange
+        }
+    }
+
+    func message(lastCheckedAt: Date?) -> String {
+        let suffix = lastCheckedAt.map { "Checked \($0.formatted(date: .omitted, time: .shortened))." } ?? ""
+
+        switch self {
+        case .checking:
+            return "Making sure your memories can travel across devices."
+        case .available:
+            return ["Changes sync automatically.", suffix]
+                .filter { !$0.isEmpty }
+                .joined(separator: " ")
+        case .noAccount:
+            return "Use the same iCloud account on each device to see your memories everywhere."
+        case .restricted:
+            return "This device is not currently allowed to use iCloud sync."
+        case .temporarilyUnavailable:
+            return "Apple iCloud is not reachable right now. Sincey will keep trying."
+        case .couldNotDetermine:
+            return "Sincey could not confirm iCloud yet. Pull it up again in a moment."
+        case .error(let message):
+            return message.isEmpty ? "Sincey could not confirm iCloud sync." : message
+        }
     }
 }

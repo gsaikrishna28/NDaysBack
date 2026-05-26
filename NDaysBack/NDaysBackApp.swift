@@ -18,7 +18,7 @@ struct NDaysBackApp: App {
         let modelConfiguration = ModelConfiguration(
             schema: schema,
             isStoredInMemoryOnly: false,
-            cloudKitDatabase: .automatic
+            cloudKitDatabase: .private(ICloudSyncStatus.containerIdentifier)
         )
 
         do {

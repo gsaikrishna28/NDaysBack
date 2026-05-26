@@ -176,6 +176,9 @@
 					43BBC7532FC2510C003CEE4D = {
 						CreatedOnToolsVersion = 26.3;
 						SystemCapabilities = {
+							com.apple.BackgroundModes = {
+								enabled = 1;
+							};
 							com.apple.iCloud = {
 								enabled = 1;
 							};

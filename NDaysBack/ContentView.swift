@@ -10,10 +10,12 @@ import SwiftUI
 
 struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.scenePhase) private var scenePhase
     @Query(sort: \Item.lastCompletedAt, order: .reverse) private var items: [Item]
 
     @State private var activeSheet: ActiveSheet?
     @State private var searchText = ""
+    @State private var iCloudSyncStatus = ICloudSyncStatus()
 
     private let columns = [GridItem(.adaptive(minimum: 280), spacing: 16)]
 
@@ -44,6 +46,12 @@ struct ContentView: View {
 
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
+                        ICloudSyncStatusBanner(
+                            state: iCloudSyncStatus.state,
+                            lastCheckedAt: iCloudSyncStatus.lastCheckedAt,
+                            refreshAction: refreshICloudStatus
+                        )
+
                         if items.isEmpty {
                             EmptyActivitiesView(addAction: showAddSheet)
                         } else if filteredItems.isEmpty {
@@ -86,6 +94,13 @@ struct ContentView: View {
                 }
             }
             .sheet(item: $activeSheet, content: sheetView)
+            .task {
+                await iCloudSyncStatus.refresh()
+            }
+            .onChange(of: scenePhase) { _, newPhase in
+                guard newPhase == .active else { return }
+                refreshICloudStatus()
+            }
         }
     }
 
@@ -120,6 +135,10 @@ struct ContentView: View {
 
     private func clearSearch() {
         searchText = ""
+    }
+
+    private func refreshICloudStatus() {
+        Task { await iCloudSyncStatus.refresh() }
     }
 
     private func update(_ item: Item, with draft: ActivityDraft) {
