@@ -72,7 +72,6 @@ struct ActivityEditorView: View {
 
     @State private var draft: ActivityDraft
     @State private var saveFlowState: SaveFlowState = .idle
-    @State private var showsSentenceWording = false
 
     init(mode: Mode, onSave: @escaping (ActivityDraft) -> Void) {
         self.mode = mode
@@ -155,24 +154,6 @@ struct ActivityEditorView: View {
             VStack(spacing: 8) {
                 EditorTextField(title: "Activity", placeholder: "Movie, Restaurant, Read Book", text: $draft.title)
                 EditorTextField(title: "Note", placeholder: "Optional note", text: $draft.notes, axis: .vertical)
-
-                DisclosureGroup("Sentence wording", isExpanded: $showsSentenceWording) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        EditorTextField(
-                            title: "After “You”",
-                            placeholder: "logged this",
-                            text: $draft.customActionPhrase
-                        )
-
-                        Text("Leave empty to use the smart sentence.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    .padding(.top, 6)
-                }
-                .font(.callout.weight(.semibold))
-                .foregroundStyle(.secondary)
-                .padding(.top, 2)
             }
         }
     }

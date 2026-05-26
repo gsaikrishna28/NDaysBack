@@ -12,7 +12,7 @@ import Observation
 @MainActor
 @Observable
 final class ICloudSyncStatus {
-    static let containerIdentifier = "iCloud.com.sai.gunda.NDaysBack"
+    nonisolated static let containerIdentifier = "iCloud.com.sai.gunda.NDaysBack"
 
     enum State: Equatable {
         case checking
