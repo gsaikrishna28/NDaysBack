@@ -14,76 +14,121 @@ struct ActivityCard: View {
     let logAction: () -> Void
     let deleteAction: () -> Void
 
+    @ViewBuilder
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            HStack(alignment: .top, spacing: 14) {
-                Image(systemName: item.symbolName)
-                    .font(.title2.weight(.semibold))
-                    .foregroundStyle(item.tint)
-                    .frame(width: 48, height: 48)
-                    .daysBackGlass(cornerRadius: 16, tint: item.tint.opacity(0.2))
+        if #available(iOS 26.0, macOS 26.0, visionOS 26.0, *) {
+            GlassEffectContainer(spacing: 10) {
+                cardContent
+            }
+        } else {
+            cardContent
+        }
+    }
 
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(item.title)
-                        .font(.title3.weight(.bold))
-                        .lineLimit(1)
+    private var cardContent: some View {
+        HStack(alignment: .center, spacing: 12) {
+            Button(action: historyAction) {
+                HStack(alignment: .center, spacing: 12) {
+                    icon
+                    summaryText
+                    Spacer(minLength: 0)
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(item.timelineSentence)
 
-                    Text(item.lastLoggedAtLabel)
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
+            VStack(alignment: .trailing, spacing: 9) {
+                HStack(spacing: 6) {
+                    ageBadge
+                    overflowMenu
                 }
 
-                Spacer(minLength: 8)
-
-                Menu {
-                    Button("Log", systemImage: "plus.circle", action: logAction)
-                    Button("History", systemImage: "clock", action: historyAction)
-                    Button("Edit", systemImage: "pencil", action: editAction)
-                    Button("Delete", systemImage: "trash", role: .destructive, action: deleteAction)
-                } label: {
-                    Image(systemName: "ellipsis")
-                        .font(.headline)
-                        .frame(width: 34, height: 34)
+                Button(action: logAction) {
+                    Image(systemName: "plus")
+                        .font(.headline.weight(.bold))
+                        .foregroundStyle(Color.accentColor)
+                        .frame(width: 42, height: 42)
                 }
                 .buttonStyle(.plain)
-                .daysBackGlass(cornerRadius: 12, tint: .white.opacity(0.1), interactive: true)
+                .accessibilityLabel("Log \(item.title)")
+                .daysBackGlass(cornerRadius: 21, tint: Color.accentColor.opacity(0.22), interactive: true)
             }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .daysBackGlass(cornerRadius: 22, tint: item.tint.opacity(0.1), interactive: true)
+        .accessibilityElement(children: .contain)
+    }
 
-            Text(item.timelineSentence)
-                .font(.system(.title2, design: .rounded, weight: .bold))
-                .fixedSize(horizontal: false, vertical: true)
+    private var summaryText: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(item.title)
+                .font(.headline.weight(.bold))
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+
+            Text(item.activitySummary)
+                .font(.callout.weight(.semibold))
+                .foregroundStyle(.primary)
+                .lineLimit(2)
                 .contentTransition(.numericText())
 
-            VStack(alignment: .leading, spacing: 8) {
-                Label(item.historySummary, systemImage: "sparkle.magnifyingglass")
-                Label(item.reminderSummary, systemImage: item.reminderEnabled ? "bell.fill" : "bell.slash")
+            Text(item.compactMetadata)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+
+            if item.reminderEnabled {
+                Label(item.reminderSummary, systemImage: "bell.fill")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
-            .font(.callout)
-            .foregroundStyle(.secondary)
 
             if !item.latestNote.isEmpty {
                 Text(item.latestNote)
-                    .font(.callout)
+                    .font(.caption)
                     .foregroundStyle(.secondary)
-                    .lineLimit(2)
-            }
-
-            HStack(spacing: 10) {
-                Button(action: historyAction) {
-                    Label("History", systemImage: "clock")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered)
-
-                Button(action: logAction) {
-                    Label("Log", systemImage: "plus")
-                        .frame(maxWidth: .infinity)
-                }
-                .daysBackProminentButton()
+                    .lineLimit(1)
             }
         }
-        .padding(18)
-        .daysBackGlass(cornerRadius: 26, tint: item.tint.opacity(0.12))
+    }
+
+    private var icon: some View {
+        Image(systemName: item.symbolName)
+            .font(.title3.weight(.semibold))
+            .foregroundStyle(item.tint)
+            .frame(width: 44, height: 44)
+            .daysBackGlass(cornerRadius: 15, tint: item.tint.opacity(0.2))
+    }
+
+    private var ageBadge: some View {
+        Text(item.compactDaysBackLabel)
+            .font(.system(.subheadline, design: .rounded, weight: .bold))
+            .foregroundStyle(item.tint)
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(item.tint.opacity(0.14), in: Capsule())
+            .accessibilityLabel(item.daysBackAccessibilityLabel)
+    }
+
+    private var overflowMenu: some View {
+        Menu {
+            Button("Log", systemImage: "plus.circle", action: logAction)
+            Button("History", systemImage: "clock", action: historyAction)
+            Button("Edit", systemImage: "pencil", action: editAction)
+            Button("Delete", systemImage: "trash", role: .destructive, action: deleteAction)
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.headline)
+                .frame(width: 34, height: 34)
+        }
+        .buttonStyle(.plain)
+        .daysBackGlass(cornerRadius: 12, tint: .white.opacity(0.12), interactive: true)
+        .accessibilityLabel("More options for \(item.title)")
     }
 }
 
@@ -281,5 +326,61 @@ private extension Item {
     var lastLoggedAtLabel: String {
         guard logCount > 0 else { return "No memories yet" }
         return lastCompletedAt.formatted(date: .abbreviated, time: .omitted)
+    }
+
+    var activitySummary: String {
+        guard logCount > 0 else { return "Tap plus to log the first memory" }
+        return actionPhrase.sentenceCased
+    }
+
+    var compactMetadata: String {
+        guard logCount > 0 else { return "No memories yet" }
+        return "\(compactLastLoggedAtLabel) • \(compactHistorySummary)"
+    }
+
+    var compactLastLoggedAtLabel: String {
+        let calendar = Calendar.current
+        let currentYear = calendar.component(.year, from: .now)
+        let loggedYear = calendar.component(.year, from: lastCompletedAt)
+
+        if loggedYear == currentYear {
+            return lastCompletedAt.formatted(.dateTime.month(.abbreviated).day())
+        }
+
+        return lastCompletedAt.formatted(.dateTime.month(.abbreviated).day().year())
+    }
+
+    var compactHistorySummary: String {
+        switch logCount {
+        case 1:
+            return "1 memory"
+        default:
+            return "\(logCount) memories"
+        }
+    }
+
+    var compactDaysBackLabel: String {
+        guard logCount > 0 else { return "New" }
+
+        switch daysBack.days {
+        case 0:
+            return "Today"
+        case 1:
+            return "1d"
+        default:
+            return "\(daysBack.days)d"
+        }
+    }
+
+    var daysBackAccessibilityLabel: String {
+        guard logCount > 0 else { return "New activity" }
+        return daysBack.sentenceLabel
+    }
+}
+
+private extension String {
+    var sentenceCased: String {
+        guard let first else { return self }
+        return first.uppercased() + String(dropFirst())
     }
 }
