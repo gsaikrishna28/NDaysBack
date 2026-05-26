@@ -22,7 +22,7 @@ struct ActivityEditorView: View {
         }
     }
 
-    fileprivate enum SaveFlowState: Equatable {
+    enum SaveFlowState: Equatable {
         case idle
         case classifying
         case saving
@@ -122,8 +122,8 @@ struct ActivityEditorView: View {
                         Image(systemName: "xmark")
                     }
                     .accessibilityLabel("Close")
-                        .disabled(saveFlowState.isActive)
-                        .keyboardShortcut(.cancelAction)
+                    .disabled(saveFlowState.isActive)
+                    .keyboardShortcut(.cancelAction)
                 }
 
                 ToolbarItem(placement: .confirmationAction) {
@@ -242,172 +242,3 @@ extension ActivityEditorView.Mode {
     }
 }
 
-struct EditorPanel<Content: View>: View {
-    let title: String
-    let symbolName: String
-    @ViewBuilder let content: Content
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Label(title, systemImage: symbolName)
-                .font(.headline)
-
-            content
-        }
-        .padding(12)
-        .daysBackGlass(cornerRadius: 20, tint: .white.opacity(0.12))
-    }
-}
-
-private struct SaveFlowStatusView: View {
-    let state: ActivityEditorView.SaveFlowState
-
-    var body: some View {
-        Label {
-            Text(state.message)
-                .font(.callout.weight(.semibold))
-                .lineLimit(2)
-                .multilineTextAlignment(.leading)
-        } icon: {
-            Image(systemName: state.symbolName)
-                .symbolEffect(.pulse, options: .repeating, value: state)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
-        .daysBackGlass(cornerRadius: 18, tint: .white.opacity(0.22))
-        .accessibilityElement(children: .combine)
-    }
-}
-
-struct EditorTextField: View {
-    let title: String
-    let placeholder: String
-    @Binding var text: String
-    var axis: Axis = .horizontal
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text(title)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
-
-            TextField(placeholder, text: $text, axis: axis)
-                .textFieldStyle(.plain)
-                .lineLimit(axis == .vertical ? 1...2 : 1...1)
-                .frame(height: axis == .vertical ? 38 : 32, alignment: .topLeading)
-                .padding(.horizontal, 12)
-                .padding(.vertical, axis == .vertical ? 6 : 5)
-                .background(.white.opacity(0.18), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .stroke(.white.opacity(0.18), lineWidth: 1)
-                }
-        }
-    }
-}
-
-struct ActivityDraft {
-    var title: String
-    var customActionPhrase: String
-    var lastCompletedAt: Date
-    var notes: String
-    var reminderEnabled: Bool
-    var reminderIntervalDays: Int
-    var intelligentSuggestion: ActivitySuggestion?
-
-    static let blank = ActivityDraft(
-        title: "",
-        customActionPhrase: "",
-        lastCompletedAt: .now,
-        notes: "",
-        reminderEnabled: false,
-        reminderIntervalDays: 30,
-        intelligentSuggestion: nil
-    )
-
-    init(
-        title: String,
-        customActionPhrase: String,
-        lastCompletedAt: Date,
-        notes: String,
-        reminderEnabled: Bool,
-        reminderIntervalDays: Int,
-        intelligentSuggestion: ActivitySuggestion? = nil
-    ) {
-        self.title = title
-        self.customActionPhrase = customActionPhrase
-        self.lastCompletedAt = lastCompletedAt
-        self.notes = notes
-        self.reminderEnabled = reminderEnabled
-        self.reminderIntervalDays = reminderIntervalDays
-        self.intelligentSuggestion = intelligentSuggestion
-    }
-
-    init(item: Item) {
-        let suggestedPhrase = ActivitySuggestion.make(for: item.title).actionPhrase
-        self.title = item.title
-        self.customActionPhrase = item.actionPhrase == suggestedPhrase ? "" : item.actionPhrase
-        self.lastCompletedAt = item.lastCompletedAt
-        self.notes = item.notes
-        self.reminderEnabled = item.reminderEnabled
-        self.reminderIntervalDays = item.reminderIntervalDays
-        self.intelligentSuggestion = nil
-    }
-
-    var isValid: Bool {
-        !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    }
-
-    var tint: Color {
-        ItemTint.color(named: tintName)
-    }
-
-    var actionPhrase: String {
-        let phrase = customActionPhrase.trimmingCharacters(in: .whitespacesAndNewlines)
-        return phrase.isEmpty ? suggestion.actionPhrase : phrase
-    }
-
-    var symbolName: String {
-        suggestion.symbolName
-    }
-
-    var tintName: String {
-        suggestion.tintName
-    }
-
-    var reminderSummary: String {
-        reminderEnabled ? "A gentle reminder after \(reminderIntervalDays) days." : "No pings unless you ask."
-    }
-
-    func cleaned() -> ActivityDraft {
-        ActivityDraft(
-            title: ActivitySuggestion.displayTitle(for: title),
-            customActionPhrase: customActionPhrase.trimmingCharacters(in: .whitespacesAndNewlines),
-            lastCompletedAt: lastCompletedAt,
-            notes: notes.trimmingCharacters(in: .whitespacesAndNewlines),
-            reminderEnabled: reminderEnabled,
-            reminderIntervalDays: reminderIntervalDays,
-            intelligentSuggestion: intelligentSuggestion
-        )
-    }
-
-    func makeItem() -> Item {
-        let cleanedDraft = cleaned()
-
-        return Item(
-            title: cleanedDraft.title,
-            actionPhrase: cleanedDraft.actionPhrase,
-            symbolName: cleanedDraft.symbolName,
-            tintName: cleanedDraft.tintName,
-            lastCompletedAt: cleanedDraft.lastCompletedAt,
-            notes: cleanedDraft.notes,
-            reminderEnabled: cleanedDraft.reminderEnabled,
-            reminderIntervalDays: cleanedDraft.reminderIntervalDays
-        )
-    }
-
-    private var suggestion: ActivitySuggestion {
-        intelligentSuggestion ?? ActivitySuggestion.make(for: title)
-    }
-}
