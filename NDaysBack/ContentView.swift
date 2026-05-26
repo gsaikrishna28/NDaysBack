@@ -46,13 +46,6 @@ struct ContentView: View {
 
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
-                        ICloudSyncStatusBanner(
-                            state: iCloudSyncStatus.state,
-                            lastCheckedAt: iCloudSyncStatus.lastCheckedAt,
-                            refreshAction: refreshICloudStatus
-                        )
-                        .transition(.move(edge: .top).combined(with: .opacity))
-
                         if items.isEmpty {
                             EmptyActivitiesView(addAction: showAddSheet)
                                 .transition(.scale(scale: 0.96).combined(with: .opacity))
@@ -97,6 +90,13 @@ struct ContentView: View {
             .navigationBarTitleDisplayMode(.inline)
 #endif
             .toolbar {
+                ToolbarItem(placement: .principal) {
+                    SinceyTitleStatus(
+                        state: iCloudSyncStatus.state,
+                        lastCheckedAt: iCloudSyncStatus.lastCheckedAt
+                    )
+                }
+
                 ToolbarItem(placement: .primaryAction) {
                     Button(action: showAddSheet) {
                         Image(systemName: "plus")

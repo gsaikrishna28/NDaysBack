@@ -7,43 +7,39 @@
 
 import SwiftUI
 
-struct ICloudSyncStatusBanner: View {
+struct SinceyTitleStatus: View {
     let state: ICloudSyncStatus.State
     let lastCheckedAt: Date?
-    let refreshAction: () -> Void
 
     var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: state.symbolName)
-                .font(.headline.weight(.semibold))
-                .foregroundStyle(state.tint)
-                .frame(width: 34, height: 34)
-                .daysBackGlass(cornerRadius: 12, tint: state.tint.opacity(0.16))
+        VStack(spacing: 1) {
+            Text("Sincey")
+                .font(.headline.weight(.bold))
+                .foregroundStyle(.primary)
+                .lineLimit(1)
 
-            VStack(alignment: .leading, spacing: 2) {
-                Text(state.title)
-                    .font(.subheadline.weight(.bold))
+            HStack(spacing: 4) {
+                if state == .checking {
+                    ProgressView()
+                        .controlSize(.mini)
+                        .tint(state.subtitleTint)
+                } else {
+                    Image(systemName: state.subtitleSymbolName)
+                        .font(.caption2.weight(.semibold))
+                        .symbolEffect(.pulse, value: state == .available)
+                }
+
+                Text(state.subtitle(lastCheckedAt: lastCheckedAt))
+                    .font(.caption2.weight(.semibold))
                     .lineLimit(1)
-
-                Text(state.message(lastCheckedAt: lastCheckedAt))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
             }
-
-            Spacer(minLength: 8)
-
-            Button(action: refreshAction) {
-                Image(systemName: "arrow.clockwise")
-                    .font(.caption.weight(.bold))
-                    .frame(width: 30, height: 30)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Refresh iCloud Sync Status")
-            .daysBackGlass(cornerRadius: 10, tint: .white.opacity(0.12), interactive: true)
+            .foregroundStyle(state.subtitleTint)
+            .contentTransition(.opacity)
         }
-        .padding(12)
-        .daysBackGlass(cornerRadius: 20, tint: state.tint.opacity(0.08))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Sincey, \(state.accessibilitySubtitle(lastCheckedAt: lastCheckedAt))")
+        .animation(.snappy(duration: 0.24), value: state)
+        .animation(.snappy(duration: 0.24), value: lastCheckedAt)
     }
 }
 
@@ -441,37 +437,16 @@ private extension String {
 }
 
 private extension ICloudSyncStatus.State {
-    var title: String {
+    var subtitleSymbolName: String {
         switch self {
-        case .checking:
-            return "Checking iCloud"
-        case .available:
-            return "iCloud sync ready"
-        case .noAccount:
-            return "Sign in to iCloud"
-        case .restricted:
-            return "iCloud sync restricted"
-        case .temporarilyUnavailable:
-            return "iCloud temporarily unavailable"
-        case .couldNotDetermine:
-            return "iCloud status unknown"
-        case .error:
-            return "iCloud sync needs attention"
-        }
-    }
-
-    var symbolName: String {
-        switch self {
-        case .checking:
-            return "icloud.and.arrow.up"
         case .available:
             return "icloud.fill"
-        case .noAccount:
-            return "person.crop.circle.badge.exclamationmark"
+        case .checking:
+            return "icloud.and.arrow.up"
+        case .noAccount, .temporarilyUnavailable:
+            return "icloud.slash"
         case .restricted:
             return "lock.icloud.fill"
-        case .temporarilyUnavailable:
-            return "icloud.slash"
         case .couldNotDetermine:
             return "questionmark.icloud"
         case .error:
@@ -479,10 +454,10 @@ private extension ICloudSyncStatus.State {
         }
     }
 
-    var tint: Color {
+    var subtitleTint: Color {
         switch self {
         case .available:
-            return .blue
+            return .secondary
         case .checking, .couldNotDetermine:
             return .teal
         case .noAccount, .restricted, .temporarilyUnavailable, .error:
@@ -490,26 +465,45 @@ private extension ICloudSyncStatus.State {
         }
     }
 
-    func message(lastCheckedAt: Date?) -> String {
-        let suffix = lastCheckedAt.map { "Checked \($0.formatted(date: .omitted, time: .shortened))." } ?? ""
-
+    func subtitle(lastCheckedAt: Date?) -> String {
         switch self {
         case .checking:
-            return "Making sure your memories can travel across devices."
+            return "Syncing..."
         case .available:
-            return ["Changes sync automatically.", suffix]
-                .filter { !$0.isEmpty }
-                .joined(separator: " ")
+            return syncedLabel(lastCheckedAt: lastCheckedAt)
         case .noAccount:
-            return "Use the same iCloud account on each device to see your memories everywhere."
+            return "Sign in to iCloud"
         case .restricted:
-            return "This device is not currently allowed to use iCloud sync."
+            return "iCloud paused"
         case .temporarilyUnavailable:
-            return "Apple iCloud is not reachable right now. Sincey will keep trying."
+            return "Waiting for iCloud"
         case .couldNotDetermine:
-            return "Sincey could not confirm iCloud yet. Pull it up again in a moment."
-        case .error(let message):
-            return message.isEmpty ? "Sincey could not confirm iCloud sync." : message
+            return "Checking iCloud"
+        case .error:
+            return "Sync needs attention"
+        }
+    }
+
+    func accessibilitySubtitle(lastCheckedAt: Date?) -> String {
+        switch self {
+        case .error(let message) where !message.isEmpty:
+            return "Sync needs attention. \(message)"
+        default:
+            return subtitle(lastCheckedAt: lastCheckedAt)
+        }
+    }
+
+    private func syncedLabel(lastCheckedAt: Date?) -> String {
+        guard let lastCheckedAt else { return "Synced" }
+
+        let elapsedSeconds = max(0, Date.now.timeIntervalSince(lastCheckedAt))
+        switch elapsedSeconds {
+        case 0..<60:
+            return "Synced just now"
+        case 60..<3_600:
+            return "Synced \(Int(elapsedSeconds / 60))m ago"
+        default:
+            return "Synced \(lastCheckedAt.formatted(date: .omitted, time: .shortened))"
         }
     }
 }
