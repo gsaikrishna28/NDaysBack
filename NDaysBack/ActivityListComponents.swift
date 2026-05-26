@@ -225,7 +225,7 @@ struct EmptyActivitiesView: View {
                 Text("Your memory jar is empty")
                     .font(.title2.weight(.bold))
 
-                Text("Drop in one thing you do sometimes. Last Time will remember when it last happened.")
+                Text("Drop in one thing you do sometimes. Sincey will remember when it last happened.")
                     .font(.body)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
