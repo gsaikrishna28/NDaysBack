@@ -71,7 +71,7 @@ struct ContentView: View {
                     .frame(maxWidth: .infinity)
                 }
             }
-            .navigationTitle("Days Back")
+            .navigationTitle("Last Time")
             .searchable(text: $searchText, prompt: "Search activities")
 #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -193,7 +193,7 @@ struct ContentView: View {
         do {
             try modelContext.save()
         } catch {
-            assertionFailure("Failed to save Days Back data: \(error)")
+            assertionFailure("Failed to save Last Time data: \(error)")
         }
     }
 }
