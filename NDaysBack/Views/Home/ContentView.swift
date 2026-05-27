@@ -103,6 +103,11 @@ struct ContentView: View {
 #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
 #endif
+            .iPadSearchable(
+                text: $searchText,
+                isEnabled: isIPadLayout,
+                prompt: "Search activities"
+            )
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     SinceyTitleStatus(
@@ -110,15 +115,27 @@ struct ContentView: View {
                         lastCheckedAt: iCloudSyncStatus.lastCheckedAt
                     )
                 }
+
+                if isIPadLayout {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button(action: showAddSheet) {
+                            Image(systemName: "plus")
+                        }
+                        .accessibilityLabel("Add Activity")
+                        .daysBackProminentButton()
+                    }
+                }
             }
             .safeAreaInset(edge: .bottom) {
-                HomeSearchAddBar(
-                    searchText: $searchText,
-                    addAction: showAddSheet
-                )
-                .padding(.horizontal, isIPadLayout ? 28 : 16)
-                .padding(.top, 8)
-                .padding(.bottom, 10)
+                if !isIPadLayout {
+                    HomeSearchAddBar(
+                        searchText: $searchText,
+                        addAction: showAddSheet
+                    )
+                    .padding(.horizontal, 16)
+                    .padding(.top, 8)
+                    .padding(.bottom, 10)
+                }
             }
             .sheet(item: $activeSheet, content: sheetView)
             .task {
@@ -295,6 +312,17 @@ struct ContentView: View {
             try modelContext.save()
         } catch {
             assertionFailure("Failed to save Sincey data: \(error)")
+        }
+    }
+}
+
+private extension View {
+    @ViewBuilder
+    func iPadSearchable(text: Binding<String>, isEnabled: Bool, prompt: String) -> some View {
+        if isEnabled {
+            searchable(text: text, prompt: prompt)
+        } else {
+            self
         }
     }
 }
