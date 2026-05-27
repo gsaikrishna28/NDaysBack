@@ -118,6 +118,57 @@ struct NDaysBackTests {
     }
 
     @MainActor
+    @Test func reminderDueStatusClassifiesReminderTiming() async throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+
+        let today = try #require(calendar.date(from: DateComponents(year: 2026, month: 5, day: 27, hour: 12)))
+        let overdueDate = try #require(calendar.date(from: DateComponents(year: 2026, month: 5, day: 20)))
+        let dueTodayDate = try #require(calendar.date(from: DateComponents(year: 2026, month: 5, day: 24)))
+        let upcomingDate = try #require(calendar.date(from: DateComponents(year: 2026, month: 5, day: 25)))
+
+        let overdue = Item(
+            title: "Water plants",
+            actionPhrase: "watered plants",
+            symbolName: "leaf.fill",
+            tintName: "green",
+            lastCompletedAt: overdueDate,
+            reminderEnabled: true,
+            reminderIntervalDays: 3
+        )
+        let dueToday = Item(
+            title: "Call family",
+            actionPhrase: "called family",
+            symbolName: "phone.fill",
+            tintName: "blue",
+            lastCompletedAt: dueTodayDate,
+            reminderEnabled: true,
+            reminderIntervalDays: 3
+        )
+        let upcoming = Item(
+            title: "Air filter",
+            actionPhrase: "replaced the air filter",
+            symbolName: "wrench.and.screwdriver.fill",
+            tintName: "teal",
+            lastCompletedAt: upcomingDate,
+            reminderEnabled: true,
+            reminderIntervalDays: 7
+        )
+        let disabled = Item(
+            title: "Movie",
+            actionPhrase: "watched a movie",
+            symbolName: "film.fill",
+            tintName: "indigo",
+            lastCompletedAt: dueTodayDate
+        )
+
+        #expect(overdue.reminderDueStatus(calendar: calendar, now: today) == .overdue(days: 4))
+        #expect(dueToday.reminderDueStatus(calendar: calendar, now: today) == .dueToday)
+        #expect(upcoming.reminderDueStatus(calendar: calendar, now: today) == .upcoming(days: 5))
+        #expect(disabled.reminderDueStatus(calendar: calendar, now: today) == .none)
+    }
+
+    @MainActor
     @Test func latestNoteDoesNotCarryForwardWhenNewLogHasNoNote() async throws {
         let calendar = Calendar(identifier: .gregorian)
         let previousDate = try #require(calendar.date(from: DateComponents(year: 2026, month: 5, day: 20)))

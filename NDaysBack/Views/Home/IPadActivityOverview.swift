@@ -26,8 +26,22 @@ struct IPadActivityOverview: View {
         items.reduce(0) { $0 + $1.logCount }
     }
 
-    private var reminderCount: Int {
-        items.filter(\.reminderEnabled).count
+    private var overdueCount: Int {
+        items.filter {
+            if case .overdue = $0.reminderDueStatus { return true }
+            return false
+        }.count
+    }
+
+    private var dueTodayCount: Int {
+        items.filter { $0.reminderDueStatus == .dueToday }.count
+    }
+
+    private var upcomingCount: Int {
+        items.filter {
+            if case .upcoming = $0.reminderDueStatus { return true }
+            return false
+        }.count
     }
 
     var body: some View {
@@ -36,7 +50,7 @@ struct IPadActivityOverview: View {
                 latestMemory
 
                 Divider()
-                    .frame(height: 96)
+                    .frame(height: 132)
 
                 metricGrid
             }
@@ -88,7 +102,12 @@ struct IPadActivityOverview: View {
             }
 
             GridRow {
-                overviewMetric(title: "Nudges", value: "\(reminderCount)", symbolName: "bell")
+                overviewMetric(title: "Overdue", value: "\(overdueCount)", symbolName: "exclamationmark.circle")
+                overviewMetric(title: "Today", value: "\(dueTodayCount)", symbolName: "sun.max")
+            }
+
+            GridRow {
+                overviewMetric(title: "Upcoming", value: "\(upcomingCount)", symbolName: "calendar.badge.clock")
                 overviewMetric(title: "Longest gap", value: longestGapLabel, symbolName: "calendar")
             }
         }
@@ -116,4 +135,3 @@ struct IPadActivityOverview: View {
         .frame(minWidth: 120, maxWidth: .infinity, alignment: .leading)
     }
 }
-

@@ -7,6 +7,22 @@
 
 import Foundation
 
+enum ReminderDueStatus: Equatable {
+    case overdue(days: Int)
+    case dueToday
+    case upcoming(days: Int)
+    case none
+
+    var isActionable: Bool {
+        switch self {
+        case .overdue, .dueToday:
+            return true
+        case .upcoming, .none:
+            return false
+        }
+    }
+}
+
 extension Item {
     var lastLoggedAtLabel: String {
         guard logCount > 0 else { return "No memories yet" }
@@ -61,6 +77,59 @@ extension Item {
         guard logCount > 0 else { return "New activity" }
         return daysBack.sentenceLabel
     }
+
+    var reminderDueStatus: ReminderDueStatus {
+        reminderDueStatus(calendar: .current, now: .now)
+    }
+
+    func reminderDueStatus(calendar: Calendar, now: Date) -> ReminderDueStatus {
+        guard reminderEnabled,
+              logCount > 0,
+              let nextReminderDate
+        else {
+            return .none
+        }
+
+        let dueDay = calendar.startOfDay(for: nextReminderDate)
+        let today = calendar.startOfDay(for: now)
+        let days = calendar.dateComponents([.day], from: today, to: dueDay).day ?? 0
+
+        if days < 0 {
+            return .overdue(days: abs(days))
+        }
+
+        if days == 0 {
+            return .dueToday
+        }
+
+        return .upcoming(days: days)
+    }
+
+    var reminderStatusLabel: String? {
+        switch reminderDueStatus {
+        case .overdue(let days):
+            return days == 1 ? "Overdue by 1 day" : "Overdue by \(days) days"
+        case .dueToday:
+            return "Due today"
+        case .upcoming(let days):
+            return days == 1 ? "Due tomorrow" : "Due in \(days) days"
+        case .none:
+            return nil
+        }
+    }
+
+    var reminderSortGroup: Int {
+        switch reminderDueStatus {
+        case .overdue:
+            return 0
+        case .dueToday:
+            return 1
+        case .upcoming:
+            return 2
+        case .none:
+            return 3
+        }
+    }
 }
 
 private extension String {
@@ -69,4 +138,3 @@ private extension String {
         return first.uppercased() + String(dropFirst())
     }
 }
-

@@ -114,11 +114,11 @@ struct ActivityCard: View {
                         .lineLimit(2)
                         .contentTransition(.numericText())
 
-                    if item.reminderEnabled {
-                        Label(item.reminderSummary, systemImage: "bell.fill")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
+                    if let reminderStatusLabel = item.reminderStatusLabel {
+                        ReminderStatusBadge(
+                            status: item.reminderDueStatus,
+                            label: reminderStatusLabel
+                        )
                     }
 
                     if !item.latestNote.isEmpty {
@@ -180,11 +180,11 @@ struct ActivityCard: View {
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
 
-            if item.reminderEnabled {
-                Label(item.reminderSummary, systemImage: "bell.fill")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+            if let reminderStatusLabel = item.reminderStatusLabel {
+                ReminderStatusBadge(
+                    status: item.reminderDueStatus,
+                    label: reminderStatusLabel
+                )
             }
 
             if !item.latestNote.isEmpty {
@@ -233,6 +233,45 @@ struct ActivityCard: View {
         .buttonStyle(.plain)
         .daysBackGlass(cornerRadius: 12, tint: .clear, interactive: true)
         .accessibilityLabel("More options for \(item.title)")
+    }
+}
+
+private struct ReminderStatusBadge: View {
+    let status: ReminderDueStatus
+    let label: String
+
+    private var tint: Color {
+        switch status {
+        case .overdue:
+            return .red
+        case .dueToday:
+            return .orange
+        case .upcoming:
+            return .teal
+        case .none:
+            return .secondary
+        }
+    }
+
+    private var symbolName: String {
+        switch status {
+        case .overdue:
+            return "exclamationmark.circle.fill"
+        case .dueToday:
+            return "sun.max.fill"
+        case .upcoming:
+            return "calendar"
+        case .none:
+            return "bell"
+        }
+    }
+
+    var body: some View {
+        Label(label, systemImage: symbolName)
+            .font(.caption.weight(status.isActionable ? .semibold : .regular))
+            .foregroundStyle(tint)
+            .lineLimit(1)
+            .minimumScaleFactor(0.85)
     }
 }
 
