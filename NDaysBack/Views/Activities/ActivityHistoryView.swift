@@ -67,6 +67,8 @@ struct ActivityHistoryView: View {
                                 ForEach(Array(sortedLogs.enumerated()), id: \.element.id) { index, log in
                                     ActivityHistoryRow(
                                         item: item,
+                                        isFirst: index == 0,
+                                        isLast: index == sortedLogs.count - 1,
                                         isLatest: index == 0,
                                         log: log,
                                         isSelecting: isSelecting,
@@ -186,6 +188,8 @@ struct ActivityHistoryView: View {
 
 private struct ActivityHistoryRow: View {
     let item: Item
+    let isFirst: Bool
+    let isLast: Bool
     let isLatest: Bool
     let log: ActivityLog
     let isSelecting: Bool
@@ -206,9 +210,7 @@ private struct ActivityHistoryRow: View {
                 .accessibilityLabel(isSelected ? "Deselect Memory" : "Select Memory")
             }
 
-            Image(systemName: "checkmark.circle.fill")
-                .foregroundStyle(item.tint)
-                .padding(.top, 2)
+            timelineMarker
 
             VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 8) {
@@ -240,6 +242,9 @@ private struct ActivityHistoryRow: View {
             Spacer()
         }
         .padding(14)
+        .background(alignment: .topLeading) {
+            timelineConnector
+        }
         .contentShape(.rect)
         .onTapGesture(perform: toggleSelection)
         .contextMenu {
@@ -251,6 +256,55 @@ private struct ActivityHistoryRow: View {
             RoundedRectangle(cornerRadius: 18, style: .continuous)
                 .stroke(item.tint.opacity(isSelected ? 0.42 : 0), lineWidth: 1.5)
         }
+    }
+
+    private var timelineConnector: some View {
+        GeometryReader { proxy in
+            let topY = isFirst ? markerCenterY : -connectorRowOverlap
+            let bottomY = isLast ? markerCenterY : proxy.size.height + connectorRowOverlap
+            let height = max(0, bottomY - topY)
+
+            Capsule()
+                .fill(item.tint.opacity(0.24))
+                .frame(width: 2, height: height)
+                .position(x: markerCenterX, y: topY + height / 2)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private var timelineMarker: some View {
+        ZStack {
+            Circle()
+                .fill(isLatest ? item.tint.opacity(0.18) : Color.secondary.opacity(0.12))
+                .frame(width: 30, height: 30)
+
+            if isLatest {
+                Image(systemName: item.symbolName)
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(item.tint)
+                    .frame(width: 18, height: 18)
+            } else {
+                Circle()
+                    .fill(item.tint.opacity(0.72))
+                    .frame(width: 8, height: 8)
+            }
+        }
+        .padding(.top, 1)
+        .accessibilityHidden(true)
+    }
+
+    private var markerCenterX: CGFloat {
+        let selectionOffset: CGFloat = isSelecting ? 40 : 0
+        return 14 + selectionOffset + 15
+    }
+
+    private var markerCenterY: CGFloat {
+        14 + 1 + 15
+    }
+
+    private var connectorRowOverlap: CGFloat {
+        6
     }
 
     private var displayNote: String {
