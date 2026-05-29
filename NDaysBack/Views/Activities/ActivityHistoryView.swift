@@ -6,12 +6,23 @@
 //
 
 import SwiftUI
+import SwiftData
 
 struct ActivityHistoryView: View {
     @Environment(\.dismiss) private var dismiss
+    @State private var isSelecting = false
+    @State private var selectedLogIDs = Set<ActivityLog.ID>()
 
     let item: Item
     let deleteMemoryAction: (ActivityLog) -> Void
+
+    private var sortedLogs: [ActivityLog] {
+        item.sortedLogs
+    }
+
+    private var selectedLogs: [ActivityLog] {
+        sortedLogs.filter { selectedLogIDs.contains($0.id) }
+    }
 
     var body: some View {
         NavigationStack {
@@ -33,10 +44,18 @@ struct ActivityHistoryView: View {
                         .daysBackGlass(cornerRadius: 24, tint: item.tint.opacity(0.14))
 
                         VStack(alignment: .leading, spacing: 12) {
-                            Text("Memory trail")
-                                .font(.headline)
+                            HStack(spacing: 10) {
+                                Text("Memory trail")
+                                    .font(.headline)
 
-                            if item.sortedLogs.isEmpty {
+                                Spacer(minLength: 0)
+
+                                if !sortedLogs.isEmpty {
+                                    historyActions
+                                }
+                            }
+
+                            if sortedLogs.isEmpty {
                                 ContentUnavailableView(
                                     "No memories yet",
                                     systemImage: "tray",
@@ -45,10 +64,14 @@ struct ActivityHistoryView: View {
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 24)
                             } else {
-                                ForEach(item.sortedLogs) { log in
+                                ForEach(Array(sortedLogs.enumerated()), id: \.element.id) { index, log in
                                     ActivityHistoryRow(
                                         item: item,
+                                        isLatest: index == 0,
                                         log: log,
+                                        isSelecting: isSelecting,
+                                        isSelected: selectedLogIDs.contains(log.id),
+                                        toggleSelection: { toggleSelection(for: log) },
                                         deleteAction: { deleteMemoryAction(log) }
                                     )
                                 }
@@ -77,24 +100,130 @@ struct ActivityHistoryView: View {
                     .daysBackProminentButton()
                 }
             }
+            .onChange(of: sortedLogs.map(\.id)) { _, logIDs in
+                selectedLogIDs.formIntersection(Set(logIDs))
+
+                if logIDs.isEmpty {
+                    isSelecting = false
+                }
+            }
         }
+    }
+
+    @ViewBuilder
+    private var historyActions: some View {
+        if isSelecting {
+            Button {
+                endSelection()
+            } label: {
+                Text("Cancel")
+                    .frame(height: 36)
+                    .padding(.horizontal, 12)
+            }
+            .font(.callout.weight(.semibold))
+            .buttonStyle(.plain)
+            .daysBackGlass(cornerRadius: 14, tint: .white.opacity(0.1), interactive: true)
+
+            Button(role: .destructive) {
+                deleteSelectedLogs()
+            } label: {
+                Label("Delete", systemImage: "trash")
+                    .labelStyle(.iconOnly)
+                    .frame(width: 36, height: 36)
+            }
+            .buttonStyle(.plain)
+            .disabled(selectedLogIDs.isEmpty)
+            .opacity(selectedLogIDs.isEmpty ? 0.45 : 1)
+            .accessibilityLabel(deleteSelectedAccessibilityLabel)
+            .daysBackGlass(cornerRadius: 14, tint: .red.opacity(0.16), interactive: true)
+        } else {
+            Button {
+                withAnimation(.spring(response: 0.32, dampingFraction: 0.86)) {
+                    isSelecting = true
+                }
+            } label: {
+                Label("Select", systemImage: "checklist")
+                    .font(.callout.weight(.semibold))
+                    .frame(height: 36)
+                    .padding(.horizontal, 12)
+            }
+            .buttonStyle(.plain)
+            .daysBackGlass(cornerRadius: 14, tint: .white.opacity(0.1), interactive: true)
+        }
+    }
+
+    private var deleteSelectedAccessibilityLabel: String {
+        selectedLogIDs.count == 1 ? "Delete selected memory" : "Delete selected memories"
+    }
+
+    private func toggleSelection(for log: ActivityLog) {
+        guard isSelecting else { return }
+
+        withAnimation(.spring(response: 0.28, dampingFraction: 0.86)) {
+            if selectedLogIDs.contains(log.id) {
+                selectedLogIDs.remove(log.id)
+            } else {
+                selectedLogIDs.insert(log.id)
+            }
+        }
+    }
+
+    private func endSelection() {
+        withAnimation(.spring(response: 0.32, dampingFraction: 0.86)) {
+            isSelecting = false
+            selectedLogIDs.removeAll()
+        }
+    }
+
+    private func deleteSelectedLogs() {
+        let logsToDelete = selectedLogs
+        guard !logsToDelete.isEmpty else { return }
+
+        logsToDelete.forEach(deleteMemoryAction)
+        endSelection()
     }
 }
 
 private struct ActivityHistoryRow: View {
     let item: Item
+    let isLatest: Bool
     let log: ActivityLog
+    let isSelecting: Bool
+    let isSelected: Bool
+    let toggleSelection: () -> Void
     let deleteAction: () -> Void
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
+            if isSelecting {
+                Button(action: toggleSelection) {
+                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(isSelected ? item.tint : .secondary)
+                        .frame(width: 28, height: 28)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(isSelected ? "Deselect Memory" : "Select Memory")
+            }
+
             Image(systemName: "checkmark.circle.fill")
                 .foregroundStyle(item.tint)
                 .padding(.top, 2)
 
             VStack(alignment: .leading, spacing: 5) {
-                Text(log.completedAt.formatted(date: .abbreviated, time: .omitted))
-                    .font(.body.weight(.semibold))
+                HStack(spacing: 8) {
+                    Text(log.completedAt.formatted(date: .abbreviated, time: .omitted))
+                        .font(.body.weight(.semibold))
+
+                    if isLatest {
+                        Text("Latest")
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(item.tint)
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 3)
+                            .background(item.tint.opacity(0.14), in: Capsule())
+                    }
+                }
 
                 Text(DaysBackValue(date: log.completedAt).sentenceLabel.capitalized)
                     .font(.caption)
@@ -109,17 +238,19 @@ private struct ActivityHistoryRow: View {
             }
 
             Spacer()
-
-            Button(role: .destructive, action: deleteAction) {
-                Image(systemName: "trash")
-                    .font(.callout.weight(.semibold))
-                    .frame(width: 34, height: 34)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Delete Memory")
         }
         .padding(14)
-        .daysBackGlass(cornerRadius: 18, tint: .white.opacity(0.1))
+        .contentShape(.rect)
+        .onTapGesture(perform: toggleSelection)
+        .contextMenu {
+            Button("Delete Memory", systemImage: "trash", role: .destructive, action: deleteAction)
+        }
+        .accessibilityAction(named: Text("Delete Memory"), deleteAction)
+        .daysBackGlass(cornerRadius: 18, tint: isSelected ? item.tint.opacity(0.18) : .white.opacity(0.1), interactive: true)
+        .overlay {
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .stroke(item.tint.opacity(isSelected ? 0.42 : 0), lineWidth: 1.5)
+        }
     }
 
     private var displayNote: String {
@@ -130,4 +261,3 @@ private struct ActivityHistoryRow: View {
         return item.notes.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }
-
