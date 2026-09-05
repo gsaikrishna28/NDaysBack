@@ -57,7 +57,7 @@ struct ContentView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                DaysBackBackground()
+                DaysBackBackground(accent: sortedItems.first?.tint ?? .blue)
 
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {

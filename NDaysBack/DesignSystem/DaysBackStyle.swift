@@ -12,15 +12,50 @@ struct DaysBackBackground: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isBreathing = false
 
+    let accent: Color
+
+    init(accent: Color = .blue) {
+        self.accent = accent
+    }
+
     var body: some View {
-        LinearGradient(
-            colors: isBreathing ? alternateColors : baseColors,
-            startPoint: isBreathing ? .topTrailing : .topLeading,
-            endPoint: isBreathing ? .bottomLeading : .bottomTrailing
-        )
+        GeometryReader { geometry in
+            let glowSize = max(geometry.size.width, geometry.size.height)
+
+            ZStack {
+                canvasColor
+
+                Ellipse()
+                    .fill(accent.opacity(colorScheme == .dark ? 0.22 : 0.14))
+                    .frame(width: glowSize * 0.76, height: glowSize * 0.58)
+                    .blur(radius: glowSize * 0.11)
+                    .position(
+                        x: geometry.size.width * 0.06 + (isBreathing ? 10 : -6),
+                        y: geometry.size.height * 0.04 + (isBreathing ? 6 : -4)
+                    )
+
+                Ellipse()
+                    .fill(secondaryGlow.opacity(colorScheme == .dark ? 0.16 : 0.10))
+                    .frame(width: glowSize * 0.68, height: glowSize * 0.54)
+                    .blur(radius: glowSize * 0.13)
+                    .position(
+                        x: geometry.size.width * 0.97 + (isBreathing ? -8 : 6),
+                        y: geometry.size.height * 0.72 + (isBreathing ? -8 : 7)
+                    )
+
+                Ellipse()
+                    .fill(warmGlow.opacity(colorScheme == .dark ? 0.10 : 0.08))
+                    .frame(width: glowSize * 0.58, height: glowSize * 0.42)
+                    .blur(radius: glowSize * 0.14)
+                    .position(
+                        x: geometry.size.width * 0.08 + (isBreathing ? 6 : -5),
+                        y: geometry.size.height * 0.94 + (isBreathing ? -5 : 5)
+                    )
+            }
+        }
         .ignoresSafeArea()
         .animation(
-            reduceMotion ? nil : .easeInOut(duration: 8).repeatForever(autoreverses: true),
+            reduceMotion ? nil : .easeInOut(duration: 10).repeatForever(autoreverses: true),
             value: isBreathing
         )
         .onAppear {
@@ -31,36 +66,22 @@ struct DaysBackBackground: View {
         }
     }
 
-    private var baseColors: [Color] {
-        if colorScheme == .dark {
-            return [
-                Color(red: 0.03, green: 0.06, blue: 0.08),
-                Color(red: 0.04, green: 0.11, blue: 0.10),
-                Color(red: 0.12, green: 0.09, blue: 0.14)
-            ]
-        }
-
-        return [
-            Color(red: 0.96, green: 0.98, blue: 1.0),
-            Color(red: 0.93, green: 0.96, blue: 0.91),
-            Color(red: 1.0, green: 0.95, blue: 0.9)
-        ]
+    private var canvasColor: Color {
+        colorScheme == .dark
+            ? Color(red: 0.025, green: 0.03, blue: 0.045)
+            : Color(red: 0.965, green: 0.972, blue: 0.98)
     }
 
-    private var alternateColors: [Color] {
-        if colorScheme == .dark {
-            return [
-                Color(red: 0.05, green: 0.08, blue: 0.12),
-                Color(red: 0.03, green: 0.13, blue: 0.13),
-                Color(red: 0.14, green: 0.10, blue: 0.07)
-            ]
-        }
+    private var secondaryGlow: Color {
+        colorScheme == .dark
+            ? Color(red: 0.14, green: 0.48, blue: 0.58)
+            : Color(red: 0.45, green: 0.76, blue: 0.82)
+    }
 
-        return [
-            Color(red: 0.95, green: 0.99, blue: 0.98),
-            Color(red: 0.96, green: 0.96, blue: 1.0),
-            Color(red: 1.0, green: 0.96, blue: 0.88)
-        ]
+    private var warmGlow: Color {
+        colorScheme == .dark
+            ? Color(red: 0.55, green: 0.27, blue: 0.18)
+            : Color(red: 0.96, green: 0.72, blue: 0.48)
     }
 }
 
