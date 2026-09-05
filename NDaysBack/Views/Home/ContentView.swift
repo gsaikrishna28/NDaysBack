@@ -366,6 +366,8 @@ private extension View {
 }
 
 private struct HomeSearchAddBar: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     @Binding var searchText: String
     let addAction: () -> Void
 
@@ -380,47 +382,77 @@ private struct HomeSearchAddBar: View {
 #endif
     }
 
+    @ViewBuilder
     private var controls: some View {
-        HStack(spacing: 10) {
-            HStack(spacing: 9) {
-                Image(systemName: "magnifyingglass")
-                    .font(.callout.weight(.semibold))
-                    .foregroundStyle(.secondary)
-
-                TextField("Search activities", text: $searchText)
-                    .textInputAutocapitalization(.never)
-                    .disableAutocorrection(true)
-                    .submitLabel(.search)
-
-                if !searchText.isEmpty {
-                    Button {
-                        searchText = ""
-                    } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .font(.callout.weight(.semibold))
-                            .foregroundStyle(.secondary)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Clear search")
-                }
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(spacing: 10) {
+                searchField
+                accessibilityAddButton
             }
-            .padding(.horizontal, 14)
-            .frame(height: 48)
+            .frame(maxWidth: 760)
             .frame(maxWidth: .infinity)
-            .daysBackFloatingSurface(cornerRadius: 18)
-
-            Button(action: addAction) {
-                Image(systemName: "plus")
-                    .font(.headline.weight(.bold))
-                    .frame(width: 44, height: 44)
-                    .clipShape(Circle())
+        } else {
+            HStack(spacing: 10) {
+                searchField
+                compactAddButton
             }
-            .accessibilityLabel("Add Activity")
-            .buttonBorderShape(.circle)
-            .daysBackPrimaryActionStyle()
+            .frame(maxWidth: 760)
+            .frame(maxWidth: .infinity)
         }
-        .frame(maxWidth: 760)
+    }
+
+    private var searchField: some View {
+        HStack(spacing: 9) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(.secondary)
+
+            TextField("Search activities", text: $searchText)
+                .textInputAutocapitalization(.never)
+                .disableAutocorrection(true)
+                .submitLabel(.search)
+
+            if !searchText.isEmpty {
+                Button {
+                    searchText = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 44, height: 44)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Clear search")
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .frame(minHeight: 48)
         .frame(maxWidth: .infinity)
+        .daysBackFloatingSurface(cornerRadius: 18)
+    }
+
+    private var compactAddButton: some View {
+        Button(action: addAction) {
+            Image(systemName: "plus")
+                .font(.system(size: 17, weight: .bold))
+                .frame(width: 44, height: 44)
+                .clipShape(Circle())
+        }
+        .accessibilityLabel("Add Activity")
+        .buttonBorderShape(.circle)
+        .daysBackPrimaryActionStyle()
+    }
+
+    private var accessibilityAddButton: some View {
+        Button(action: addAction) {
+            Label("Add Activity", systemImage: "plus")
+                .font(.callout.weight(.semibold))
+                .frame(maxWidth: .infinity)
+        }
+        .accessibilityLabel("Add Activity")
+        .buttonBorderShape(.capsule)
+        .daysBackPrimaryActionStyle()
     }
 }
 
@@ -518,22 +550,30 @@ private enum ReminderFilter: String, CaseIterable, Identifiable {
 }
 
 private struct ReminderFilterBar: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     let items: [Item]
     @Binding var selection: ReminderFilter
 
+    @ViewBuilder
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            filterRow
-
-            ScrollView(.horizontal) {
+        if dynamicTypeSize.isAccessibilitySize {
+            accessibilityFilterMenu
+                .padding(.vertical, 2)
+        } else {
+            ViewThatFits(in: .horizontal) {
                 filterRow
-                    .scrollTargetLayout()
+
+                ScrollView(.horizontal) {
+                    filterRow
+                        .scrollTargetLayout()
+                }
+                .scrollIndicators(.hidden)
+                .scrollTargetBehavior(.viewAligned)
             }
-            .scrollIndicators(.hidden)
-            .scrollTargetBehavior(.viewAligned)
+            .padding(.vertical, 2)
+            .accessibilityElement(children: .contain)
         }
-        .padding(.vertical, 2)
-        .accessibilityElement(children: .contain)
     }
 
     private var filterRow: some View {
@@ -553,6 +593,62 @@ private struct ReminderFilterBar: View {
             }
         }
         .fixedSize(horizontal: true, vertical: false)
+    }
+
+    private var accessibilityFilterMenu: some View {
+        Menu {
+            ForEach(ReminderFilter.allCases) { filter in
+                Button {
+                    selection = filter
+                } label: {
+                    if selection == filter {
+                        Label(
+                            "\(filter.title), \(filter.count(in: items))",
+                            systemImage: "checkmark"
+                        )
+                    } else {
+                        Text("\(filter.title), \(filter.count(in: items))")
+                    }
+                }
+            }
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: selection.symbolName)
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(selection.tint)
+                    .frame(width: 44, height: 44)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Reminder filter")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+
+                    Text("\(selection.title) · \(selection.count(in: items))")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.primary)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                Spacer(minLength: 8)
+
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .strokeBorder(selection.tint.opacity(0.24), lineWidth: 1)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(
+            "Reminder filter, \(selection.title), \(selection.count(in: items)) activities"
+        )
     }
 }
 

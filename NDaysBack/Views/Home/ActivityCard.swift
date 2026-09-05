@@ -13,6 +13,8 @@ enum ActivityCardLayout {
 }
 
 struct ActivityCard: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     let item: Item
     let layout: ActivityCardLayout
     let editAction: () -> Void
@@ -38,28 +40,7 @@ struct ActivityCard: View {
 
     private var compactCardContent: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .center, spacing: 8) {
-                Button(action: historyAction) {
-                    HStack(alignment: .center, spacing: 12) {
-                        icon
-
-                        Text(item.title)
-                            .font(.title3.weight(.bold))
-                            .foregroundStyle(.primary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.85)
-
-                        Spacer(minLength: 0)
-                        ageBadge
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityLabel(item.timelineSentence)
-
-                overflowMenu
-            }
+            compactHeader
 
             Button(action: historyAction) {
                 compactPrimarySummary
@@ -69,30 +50,7 @@ struct ActivityCard: View {
             .buttonStyle(.plain)
             .accessibilityLabel(item.timelineSentence)
 
-            HStack(alignment: .center, spacing: 12) {
-                if !item.latestNote.isEmpty {
-                    compactNote
-                }
-
-                Spacer(minLength: 0)
-
-                Button(action: logAction) {
-                    HStack(spacing: 6) {
-                        Image(systemName: "plus")
-                            .symbolEffect(.bounce, value: item.logCount)
-
-                        Text(item.challengeEnabled ? "Check In" : "Log")
-                            .lineLimit(1)
-                    }
-                    .font(.callout.weight(.semibold))
-                    .fixedSize(horizontal: true, vertical: true)
-                }
-                .daysBackSecondaryActionStyle()
-                .buttonBorderShape(.capsule)
-                .fixedSize(horizontal: true, vertical: true)
-                .layoutPriority(1)
-                .accessibilityLabel("Log \(item.title)")
-            }
+            compactFooter
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -104,13 +62,100 @@ struct ActivityCard: View {
         .accessibilityElement(children: .contain)
     }
 
+    @ViewBuilder
+    private var compactHeader: some View {
+        if usesAccessibilityLayout {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .top, spacing: 12) {
+                    compactTitleButton(showsAgeBadge: false)
+                    overflowMenu
+                }
+
+                ageBadge
+            }
+        } else {
+            HStack(alignment: .center, spacing: 8) {
+                compactTitleButton(showsAgeBadge: true)
+                overflowMenu
+            }
+        }
+    }
+
+    private func compactTitleButton(showsAgeBadge: Bool) -> some View {
+        Button(action: historyAction) {
+            HStack(alignment: .center, spacing: 12) {
+                icon
+
+                Text(item.title)
+                    .font(.title3.weight(.bold))
+                    .foregroundStyle(.primary)
+                    .lineLimit(usesAccessibilityLayout ? 2 : 1)
+                    .minimumScaleFactor(usesAccessibilityLayout ? 1 : 0.85)
+                    .fixedSize(horizontal: false, vertical: usesAccessibilityLayout)
+
+                Spacer(minLength: 0)
+
+                if showsAgeBadge {
+                    ageBadge
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityLabel(item.timelineSentence)
+    }
+
+    @ViewBuilder
+    private var compactFooter: some View {
+        if usesAccessibilityLayout {
+            VStack(alignment: .leading, spacing: 12) {
+                if !item.latestNote.isEmpty {
+                    compactNote
+                }
+
+                compactLogButton(expands: true)
+            }
+        } else {
+            HStack(alignment: .center, spacing: 12) {
+                if !item.latestNote.isEmpty {
+                    compactNote
+                }
+
+                Spacer(minLength: 0)
+                compactLogButton(expands: false)
+            }
+        }
+    }
+
+    private func compactLogButton(expands: Bool) -> some View {
+        Button(action: logAction) {
+            HStack(spacing: 6) {
+                Image(systemName: "plus")
+                    .symbolEffect(.bounce, value: item.logCount)
+
+                Text(item.challengeEnabled ? "Check In" : "Log")
+                    .lineLimit(1)
+            }
+            .font(.callout.weight(.semibold))
+            .frame(maxWidth: expands ? .infinity : nil)
+            .fixedSize(horizontal: !expands, vertical: true)
+        }
+        .daysBackSecondaryActionStyle()
+        .buttonBorderShape(.capsule)
+        .fixedSize(horizontal: !expands, vertical: true)
+        .layoutPriority(1)
+        .accessibilityLabel("Log \(item.title)")
+    }
+
     private var compactPrimarySummary: some View {
         VStack(alignment: .leading, spacing: 6) {
             if !item.challengeEnabled {
                 Text(item.activitySummary)
                     .font(.headline.weight(.semibold))
                     .foregroundStyle(.primary)
-                    .lineLimit(2)
+                    .lineLimit(usesAccessibilityLayout ? 3 : 2)
+                    .fixedSize(horizontal: false, vertical: usesAccessibilityLayout)
                     .contentTransition(.numericText())
             }
 
@@ -118,12 +163,14 @@ struct ActivityCard: View {
                 Text("\(challengeProgress.targetDays)-day challenge")
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .lineLimit(usesAccessibilityLayout ? 2 : 1)
+                    .fixedSize(horizontal: false, vertical: usesAccessibilityLayout)
             } else {
                 Text(item.compactMetadata)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .lineLimit(usesAccessibilityLayout ? 3 : 1)
+                    .fixedSize(horizontal: false, vertical: usesAccessibilityLayout)
             }
 
             if let reminderStatusLabel = item.reminderStatusLabel {
@@ -144,7 +191,8 @@ struct ActivityCard: View {
             Text(item.latestNote)
                 .font(.callout.weight(.medium))
                 .foregroundStyle(Color.primary.opacity(0.82))
-                .lineLimit(1)
+                .lineLimit(usesAccessibilityLayout ? 3 : 1)
+                .fixedSize(horizontal: false, vertical: usesAccessibilityLayout)
         } icon: {
             Image(systemName: "note.text")
                 .font(.callout.weight(.semibold))
@@ -247,7 +295,7 @@ struct ActivityCard: View {
 
     private var icon: some View {
         Image(systemName: item.symbolName)
-            .font(.title3.weight(.semibold))
+            .font(.system(size: 20, weight: .semibold))
             .foregroundStyle(item.tint)
             .frame(width: 44, height: 44)
             .background(item.tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
@@ -259,7 +307,7 @@ struct ActivityCard: View {
             .foregroundStyle(item.tint)
             .monospacedDigit()
             .lineLimit(1)
-            .minimumScaleFactor(0.8)
+            .fixedSize(horizontal: true, vertical: true)
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
             .background(item.tint.opacity(0.14), in: Capsule())
@@ -276,9 +324,9 @@ struct ActivityCard: View {
             Button("Delete", systemImage: "trash", role: .destructive, action: deleteAction)
         } label: {
             Image(systemName: "ellipsis")
-                .font(.subheadline.weight(.semibold))
+                .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(.secondary)
-                .frame(width: 36, height: 30)
+                .frame(width: 44, height: 44)
                 .background(Color.primary.opacity(0.05), in: Capsule())
                 .overlay {
                     Capsule()
@@ -288,6 +336,10 @@ struct ActivityCard: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("More options for \(item.title)")
+    }
+
+    private var usesAccessibilityLayout: Bool {
+        dynamicTypeSize.isAccessibilitySize
     }
 }
 
@@ -340,6 +392,8 @@ private struct ChallengeProgressSummary: View {
 }
 
 private struct ReminderStatusBadge: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     let status: ReminderDueStatus
     let label: String
 
@@ -373,8 +427,9 @@ private struct ReminderStatusBadge: View {
         Label(label, systemImage: symbolName)
             .font(.caption.weight(status.isActionable ? .semibold : .regular))
             .foregroundStyle(tint)
-            .lineLimit(1)
-            .minimumScaleFactor(0.85)
+            .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+            .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 1 : 0.85)
+            .fixedSize(horizontal: false, vertical: dynamicTypeSize.isAccessibilitySize)
     }
 }
 
