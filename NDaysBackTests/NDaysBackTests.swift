@@ -11,6 +11,28 @@ import Testing
 
 struct NDaysBackTests {
 
+    @Test func appReviewPolicyWaitsForSustainedEngagementAndANewVersion() throws {
+        let suiteName = "AppReviewRequestPolicyTests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let firstVersionPolicy = AppReviewRequestPolicy(defaults: defaults, appVersion: "1.0")
+
+        #expect(!firstVersionPolicy.recordMeaningfulEvent())
+        #expect(!firstVersionPolicy.recordMeaningfulEvent())
+        #expect(firstVersionPolicy.recordMeaningfulEvent())
+
+        firstVersionPolicy.markReviewRequestMade()
+
+        #expect(!firstVersionPolicy.recordMeaningfulEvent())
+        #expect(!firstVersionPolicy.recordMeaningfulEvent())
+        #expect(!firstVersionPolicy.recordMeaningfulEvent())
+
+        let nextVersionPolicy = AppReviewRequestPolicy(defaults: defaults, appVersion: "1.1")
+
+        #expect(nextVersionPolicy.recordMeaningfulEvent())
+    }
+
     @MainActor
     @Test func daysBackValueUsesCalendarDays() async throws {
         var calendar = Calendar(identifier: .gregorian)

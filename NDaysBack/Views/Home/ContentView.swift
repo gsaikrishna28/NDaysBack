@@ -6,6 +6,7 @@
 //
 
 import SwiftData
+import StoreKit
 import SwiftUI
 #if os(iOS)
 import UIKit
@@ -13,6 +14,7 @@ import UIKit
 
 struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.requestReview) private var requestReview
     @Environment(\.scenePhase) private var scenePhase
     @Query(sort: \Item.lastCompletedAt, order: .reverse) private var items: [Item]
 
@@ -21,6 +23,10 @@ struct ContentView: View {
     @State private var selectedReminderFilter: ReminderFilter = .all
     @State private var iCloudSyncStatus = ICloudSyncStatus()
     @State private var reminderAlert: ReminderAlert?
+    @State private var reviewRequestIsPending = false
+    @State private var reviewRequestIsScheduled = false
+
+    private let appReviewRequestPolicy = AppReviewRequestPolicy()
 
     private var sortedItems: [Item] {
         items.sorted(by: shouldSortByRecentActivity)
@@ -138,7 +144,11 @@ struct ContentView: View {
                     .padding(.bottom, 10)
                 }
             }
-            .sheet(item: $activeSheet, content: sheetView)
+            .sheet(
+                item: $activeSheet,
+                onDismiss: presentPendingReviewRequest,
+                content: sheetView
+            )
             .alert(item: $reminderAlert) { alert in
                 Alert(
                     title: Text(alert.title),
@@ -152,6 +162,7 @@ struct ContentView: View {
             .onChange(of: scenePhase) { _, newPhase in
                 guard newPhase == .active else { return }
                 refreshICloudStatus()
+                presentPendingReviewRequest()
             }
         }
     }
@@ -218,8 +229,12 @@ struct ContentView: View {
             ActivityEditorView(mode: .add) { draft in
                 let item = draft.makeItem()
                 modelContext.insert(item)
-                saveContext()
+                let didSave = saveContext()
                 refreshReminder(for: item)
+
+                if didSave {
+                    recordMeaningfulEventForReview()
+                }
             }
         case .edit(let item):
             ActivityEditorView(mode: .edit(item)) { draft in
@@ -294,8 +309,12 @@ struct ContentView: View {
             item.notes = item.sortedLogs.first?.note.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         }
 
-        saveContext()
+        let didSave = saveContext()
         refreshReminder(for: item)
+
+        if didSave {
+            recordMeaningfulEventForReview()
+        }
     }
 
     private func delete(_ log: ActivityLog, from item: Item) {
@@ -339,11 +358,36 @@ struct ContentView: View {
         }
     }
 
-    private func saveContext() {
+    private func recordMeaningfulEventForReview() {
+        if appReviewRequestPolicy.recordMeaningfulEvent() {
+            reviewRequestIsPending = true
+        }
+    }
+
+    private func presentPendingReviewRequest() {
+        guard reviewRequestIsPending, !reviewRequestIsScheduled else { return }
+        reviewRequestIsScheduled = true
+
+        Task {
+            try? await Task.sleep(for: .seconds(2))
+            reviewRequestIsScheduled = false
+
+            guard activeSheet == nil, scenePhase == .active else { return }
+
+            appReviewRequestPolicy.markReviewRequestMade()
+            reviewRequestIsPending = false
+            requestReview()
+        }
+    }
+
+    @discardableResult
+    private func saveContext() -> Bool {
         do {
             try modelContext.save()
+            return true
         } catch {
             assertionFailure("Failed to save Sincey data: \(error)")
+            return false
         }
     }
 }
