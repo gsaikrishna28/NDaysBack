@@ -1,6 +1,6 @@
 # App Store Metadata Draft
 
-## What's New — Version 2.5
+## What's New — Version 2.6
 
 Sincey got a glow-up ✨ Enjoy cleaner cards, handy reminder filters, smoother challenge check-ins, and a few pesky bugs sent back in time.
 
