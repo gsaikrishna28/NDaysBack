@@ -257,4 +257,70 @@ struct NDaysBackTests {
         #expect(item.timelineSentence == "No memories logged yet.")
     }
 
+    @MainActor
+    @Test func challengeProgressCountsUniqueTrackedWeekdays() async throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+
+        let sunday = try #require(calendar.date(from: DateComponents(year: 2026, month: 6, day: 21, hour: 9)))
+        let mondayMorning = try #require(calendar.date(from: DateComponents(year: 2026, month: 6, day: 22, hour: 9)))
+        let mondayEvening = try #require(calendar.date(from: DateComponents(year: 2026, month: 6, day: 22, hour: 18)))
+        let tuesday = try #require(calendar.date(from: DateComponents(year: 2026, month: 6, day: 23, hour: 9)))
+
+        let item = Item(
+            title: "Read",
+            actionPhrase: "read",
+            symbolName: "book.fill",
+            tintName: "teal",
+            lastCompletedAt: sunday,
+            challengeEnabled: true,
+            challengeTargetCount: 2,
+            challengeWeekdaysRawValue: ChallengeWeekdaySet.weekdays.rawValue,
+            logs: []
+        )
+
+        item.addLog(ActivityLog(completedAt: sunday))
+        item.addLog(ActivityLog(completedAt: mondayMorning))
+        item.addLog(ActivityLog(completedAt: mondayEvening))
+        item.addLog(ActivityLog(completedAt: tuesday))
+
+        let progress = try #require(item.challengeProgress(calendar: calendar))
+
+        #expect(!item.isChallengeTrackingDay(sunday, calendar: calendar))
+        #expect(item.isChallengeTrackingDay(mondayMorning, calendar: calendar))
+        #expect(progress.completedDays == 2)
+        #expect(progress.fraction == 1)
+        #expect(progress.countLabel == "2 / 2 days")
+        #expect(progress.isComplete)
+    }
+
+    @MainActor
+    @Test func challengeWeekdaySetKeepsAtLeastOneTrackingDay() async throws {
+        var weekdaySet = ChallengeWeekdaySet(rawValue: ChallengeWeekday.monday.bit)
+
+        weekdaySet.set(.monday, isIncluded: false)
+
+        #expect(weekdaySet.contains(.monday))
+        #expect(weekdaySet.normalizedRawValue == ChallengeWeekday.monday.bit)
+    }
+
+    @MainActor
+    @Test func challengeDraftStartsWithoutInitialMemoryAndUsesTitleDirectly() async throws {
+        var draft = ActivityDraft.blank
+        draft.title = "Read 10 pages"
+        draft.notes = "Hidden for challenges"
+        draft.challengeEnabled = true
+        draft.challengeTargetCount = 50
+
+        let item = draft.makeItem()
+
+        #expect(item.title == "Read 10 pages")
+        #expect(item.actionPhrase == "Read 10 pages")
+        #expect(item.symbolName == "flag.fill")
+        #expect(item.notes.isEmpty)
+        #expect(item.logCount == 0)
+        #expect(item.compactDaysBackLabel == "0/50")
+        #expect(item.compactMetadata == "50-day challenge • Every day")
+    }
+
 }

@@ -28,12 +28,12 @@ struct ActivityLogEditorView: View {
 
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
-                        EditorPanel(title: "Memory", symbolName: item.symbolName) {
+                        EditorPanel(title: item.challengeEnabled ? "Check-in" : "Memory", symbolName: item.symbolName) {
                             VStack(alignment: .leading, spacing: 10) {
                                 Text(item.title)
                                     .font(.title3.weight(.bold))
 
-                                Text("Save when it happened and anything worth remembering.")
+                                Text(item.challengeEnabled ? "Save the day you made progress on this challenge." : "Save when it happened and anything worth remembering.")
                                     .font(.callout)
                                     .foregroundStyle(.secondary)
 
@@ -44,6 +44,13 @@ struct ActivityLogEditorView: View {
                                     displayedComponents: .date
                                 )
                                 .datePickerStyle(.compact)
+
+                                if item.challengeEnabled {
+                                    ChallengeLogHint(
+                                        countsTowardChallenge: item.isChallengeTrackingDay(draft.completedAt, calendar: .current),
+                                        scheduleSummary: item.challengeWeekdays.summary
+                                    )
+                                }
 
                                 EditorTextField(
                                     title: "Note",
@@ -106,10 +113,32 @@ struct ActivityLogEditorView: View {
                     }
                     .accessibilityLabel("Done")
                     .keyboardShortcut(.defaultAction)
-                    .daysBackProminentButton()
+                    .daysBackPrimaryActionStyle()
                 }
             }
         }
+    }
+}
+
+private struct ChallengeLogHint: View {
+    let countsTowardChallenge: Bool
+    let scheduleSummary: String
+
+    var body: some View {
+        Label {
+            Text(
+                countsTowardChallenge
+                    ? "This log counts toward the challenge."
+                    : "This date is outside the \(scheduleSummary.lowercased()) schedule."
+            )
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: countsTowardChallenge ? "flag.fill" : "calendar.badge.exclamationmark")
+                .foregroundStyle(countsTowardChallenge ? Color.accentColor : .orange)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 

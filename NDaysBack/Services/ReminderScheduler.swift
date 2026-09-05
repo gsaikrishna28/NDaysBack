@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import OSLog
 import SwiftData
 #if canImport(UserNotifications)
 import UserNotifications
@@ -13,24 +14,49 @@ import UserNotifications
 
 @MainActor
 final class ReminderScheduler {
+    enum RefreshResult {
+        case notNeeded
+        case scheduled
+        case authorizationDenied
+        case failed
+    }
+
     static let shared = ReminderScheduler()
+
+    private let logger = Logger(
+        subsystem: Bundle.main.bundleIdentifier ?? "Sincey",
+        category: "Reminders"
+    )
 
     private init() {}
 
-    func refreshReminder(for item: Item) async {
+    func refreshReminder(for item: Item) async -> RefreshResult {
         await cancelReminder(for: item)
 
         guard item.reminderEnabled,
               let dueDate = item.nextReminderDate,
               dueDate > Date.now
-        else { return }
+        else { return .notNeeded }
 
         #if canImport(UserNotifications)
         let center = UNUserNotificationCenter.current()
 
         do {
-            let granted = try await center.requestAuthorization(options: [.alert, .sound, .badge])
-            guard granted else { return }
+            let settings = await center.notificationSettings()
+            let isAuthorized: Bool
+
+            switch settings.authorizationStatus {
+            case .notDetermined:
+                isAuthorized = try await center.requestAuthorization(options: [.alert, .sound, .badge])
+            case .authorized, .provisional, .ephemeral:
+                isAuthorized = true
+            case .denied:
+                isAuthorized = false
+            @unknown default:
+                isAuthorized = false
+            }
+
+            guard isAuthorized else { return .authorizationDenied }
 
             let content = UNMutableNotificationContent()
             content.title = item.title
@@ -49,9 +75,13 @@ final class ReminderScheduler {
             )
 
             try await center.add(request)
+            return .scheduled
         } catch {
-            assertionFailure("Could not schedule reminder: \(error)")
+            logger.error("Could not schedule reminder: \(String(describing: error), privacy: .public)")
+            return .failed
         }
+        #else
+        return .notNeeded
         #endif
     }
 

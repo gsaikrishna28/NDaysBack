@@ -9,6 +9,7 @@ import SwiftUI
 
 struct DaysBackBackground: View {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isBreathing = false
 
     var body: some View {
@@ -18,9 +19,15 @@ struct DaysBackBackground: View {
             endPoint: isBreathing ? .bottomLeading : .bottomTrailing
         )
         .ignoresSafeArea()
-        .animation(.easeInOut(duration: 8).repeatForever(autoreverses: true), value: isBreathing)
+        .animation(
+            reduceMotion ? nil : .easeInOut(duration: 8).repeatForever(autoreverses: true),
+            value: isBreathing
+        )
         .onAppear {
-            isBreathing = true
+            isBreathing = !reduceMotion
+        }
+        .onChange(of: reduceMotion) { _, shouldReduceMotion in
+            isBreathing = !shouldReduceMotion
         }
     }
 
@@ -58,59 +65,53 @@ struct DaysBackBackground: View {
 }
 
 extension View {
-    func daysBackGlass(cornerRadius: CGFloat, tint: Color, interactive: Bool = false) -> some View {
-        modifier(DaysBackGlassModifier(cornerRadius: cornerRadius, tint: tint, interactive: interactive))
+    func daysBackSurface(cornerRadius: CGFloat, tint: Color? = nil) -> some View {
+        modifier(DaysBackSurfaceModifier(cornerRadius: cornerRadius, tint: tint))
     }
 
     @ViewBuilder
-    func daysBackProminentButton() -> some View {
-        if #available(iOS 26.0, macOS 26.0, visionOS 26.0, *) {
-            self.buttonStyle(.glassProminent)
-        } else {
-            self.buttonStyle(.borderedProminent)
-        }
+    func daysBackPrimaryActionStyle() -> some View {
+#if os(visionOS)
+        buttonStyle(.borderedProminent)
+#else
+        buttonStyle(.glassProminent)
+#endif
     }
 
     @ViewBuilder
-    func daysBackCircularButton() -> some View {
-        if #available(iOS 26.0, macOS 26.0, visionOS 26.0, *) {
-            self.buttonStyle(.glass)
-        } else {
-            self.buttonStyle(.bordered)
-        }
+    func daysBackSecondaryActionStyle() -> some View {
+#if os(visionOS)
+        buttonStyle(.bordered)
+#else
+        buttonStyle(.glass)
+#endif
+    }
+
+    @ViewBuilder
+    func daysBackFloatingSurface(cornerRadius: CGFloat) -> some View {
+#if os(visionOS)
+        background(.regularMaterial, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+#else
+        glassEffect(.regular.interactive(), in: .rect(cornerRadius: cornerRadius))
+#endif
     }
 }
 
-private struct DaysBackGlassModifier: ViewModifier {
-    @Environment(\.colorScheme) private var colorScheme
-
+private struct DaysBackSurfaceModifier: ViewModifier {
     let cornerRadius: CGFloat
-    let tint: Color
-    let interactive: Bool
+    let tint: Color?
 
-    @ViewBuilder
     func body(content: Content) -> some View {
-        if #available(iOS 26.0, macOS 26.0, visionOS 26.0, *) {
-            if interactive {
-                content.glassEffect(.regular.tint(tint).interactive(), in: .rect(cornerRadius: cornerRadius))
-            } else {
-                content.glassEffect(.regular.tint(tint), in: .rect(cornerRadius: cornerRadius))
-            }
-        } else {
-            content
-                .background(material, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                        .stroke(borderColor, lineWidth: 1)
+        content
+            .background {
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .fill(.regularMaterial)
+                    .overlay {
+                        if let tint {
+                            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                                .fill(tint)
+                        }
+                    }
                 }
-        }
-    }
-
-    private var material: Material {
-        colorScheme == .dark ? .thinMaterial : .ultraThinMaterial
-    }
-
-    private var borderColor: Color {
-        colorScheme == .dark ? .white.opacity(0.14) : .white.opacity(0.22)
     }
 }

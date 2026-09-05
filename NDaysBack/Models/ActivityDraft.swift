@@ -14,6 +14,9 @@ struct ActivityDraft {
     var notes: String
     var reminderEnabled: Bool
     var reminderIntervalDays: Int
+    var challengeEnabled: Bool
+    var challengeTargetCount: Int
+    var challengeWeekdaysRawValue: Int
     var intelligentSuggestion: ActivitySuggestion?
 
     static let blank = ActivityDraft(
@@ -23,6 +26,9 @@ struct ActivityDraft {
         notes: "",
         reminderEnabled: false,
         reminderIntervalDays: 30,
+        challengeEnabled: false,
+        challengeTargetCount: 100,
+        challengeWeekdaysRawValue: ChallengeWeekdaySet.all.rawValue,
         intelligentSuggestion: nil
     )
 
@@ -33,6 +39,9 @@ struct ActivityDraft {
         notes: String,
         reminderEnabled: Bool,
         reminderIntervalDays: Int,
+        challengeEnabled: Bool,
+        challengeTargetCount: Int,
+        challengeWeekdaysRawValue: Int,
         intelligentSuggestion: ActivitySuggestion? = nil
     ) {
         self.title = title
@@ -41,6 +50,9 @@ struct ActivityDraft {
         self.notes = notes
         self.reminderEnabled = reminderEnabled
         self.reminderIntervalDays = reminderIntervalDays
+        self.challengeEnabled = challengeEnabled
+        self.challengeTargetCount = challengeTargetCount
+        self.challengeWeekdaysRawValue = challengeWeekdaysRawValue
         self.intelligentSuggestion = intelligentSuggestion
     }
 
@@ -52,6 +64,9 @@ struct ActivityDraft {
         self.notes = item.notes
         self.reminderEnabled = item.reminderEnabled
         self.reminderIntervalDays = item.reminderIntervalDays
+        self.challengeEnabled = item.challengeEnabled
+        self.challengeTargetCount = item.challengeTargetCount
+        self.challengeWeekdaysRawValue = item.challengeWeekdaysRawValue
         self.intelligentSuggestion = nil
     }
 
@@ -64,30 +79,60 @@ struct ActivityDraft {
     }
 
     var actionPhrase: String {
+        if challengeEnabled {
+            return title.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+
         let phrase = customActionPhrase.trimmingCharacters(in: .whitespacesAndNewlines)
         return phrase.isEmpty ? suggestion.actionPhrase : phrase
     }
 
     var symbolName: String {
-        suggestion.symbolName
+        if challengeEnabled {
+            return "flag.fill"
+        }
+
+        return suggestion.symbolName
     }
 
     var tintName: String {
-        suggestion.tintName
+        if challengeEnabled {
+            return "indigo"
+        }
+
+        return suggestion.tintName
     }
 
     var reminderSummary: String {
         reminderEnabled ? "A gentle reminder after \(reminderIntervalDays) days." : "No pings unless you ask."
     }
 
+    var challengeWeekdays: ChallengeWeekdaySet {
+        ChallengeWeekdaySet(rawValue: challengeWeekdaysRawValue).isEmpty
+            ? .all
+            : ChallengeWeekdaySet(rawValue: challengeWeekdaysRawValue)
+    }
+
+    var challengeSummary: String {
+        guard challengeEnabled else { return "Keep this as a regular days-since activity." }
+        return "\(challengeTargetCount) tracked days on \(challengeWeekdays.summary.lowercased())."
+    }
+
     func cleaned() -> ActivityDraft {
-        ActivityDraft(
+        let cleanedWeekdays = ChallengeWeekdaySet(rawValue: challengeWeekdaysRawValue).isEmpty
+            ? ChallengeWeekdaySet.all.rawValue
+            : ChallengeWeekdaySet(rawValue: challengeWeekdaysRawValue).normalizedRawValue
+
+        return ActivityDraft(
             title: ActivitySuggestion.displayTitle(for: title),
             customActionPhrase: customActionPhrase.trimmingCharacters(in: .whitespacesAndNewlines),
             lastCompletedAt: lastCompletedAt,
-            notes: notes.trimmingCharacters(in: .whitespacesAndNewlines),
+            notes: challengeEnabled ? "" : notes.trimmingCharacters(in: .whitespacesAndNewlines),
             reminderEnabled: reminderEnabled,
             reminderIntervalDays: reminderIntervalDays,
+            challengeEnabled: challengeEnabled,
+            challengeTargetCount: min(max(challengeTargetCount, 1), 999),
+            challengeWeekdaysRawValue: cleanedWeekdays,
             intelligentSuggestion: intelligentSuggestion
         )
     }
@@ -103,7 +148,11 @@ struct ActivityDraft {
             lastCompletedAt: cleanedDraft.lastCompletedAt,
             notes: cleanedDraft.notes,
             reminderEnabled: cleanedDraft.reminderEnabled,
-            reminderIntervalDays: cleanedDraft.reminderIntervalDays
+            reminderIntervalDays: cleanedDraft.reminderIntervalDays,
+            challengeEnabled: cleanedDraft.challengeEnabled,
+            challengeTargetCount: cleanedDraft.challengeTargetCount,
+            challengeWeekdaysRawValue: cleanedDraft.challengeWeekdaysRawValue,
+            logs: cleanedDraft.challengeEnabled ? [] : nil
         )
     }
 
@@ -111,4 +160,3 @@ struct ActivityDraft {
         intelligentSuggestion ?? ActivitySuggestion.make(for: title)
     }
 }
-

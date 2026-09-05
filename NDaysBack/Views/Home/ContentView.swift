@@ -20,6 +20,7 @@ struct ContentView: View {
     @State private var searchText = ""
     @State private var selectedReminderFilter: ReminderFilter = .all
     @State private var iCloudSyncStatus = ICloudSyncStatus()
+    @State private var reminderAlert: ReminderAlert?
 
     private var sortedItems: [Item] {
         items.sorted(by: shouldSortByRecentActivity)
@@ -122,7 +123,7 @@ struct ContentView: View {
                             Image(systemName: "plus")
                         }
                         .accessibilityLabel("Add Activity")
-                        .daysBackProminentButton()
+                        .daysBackPrimaryActionStyle()
                     }
                 }
             }
@@ -138,6 +139,13 @@ struct ContentView: View {
                 }
             }
             .sheet(item: $activeSheet, content: sheetView)
+            .alert(item: $reminderAlert) { alert in
+                Alert(
+                    title: Text(alert.title),
+                    message: Text(alert.message),
+                    dismissButton: .default(Text("OK"))
+                )
+            }
             .task {
                 await iCloudSyncStatus.refresh()
             }
@@ -211,7 +219,7 @@ struct ContentView: View {
                 let item = draft.makeItem()
                 modelContext.insert(item)
                 saveContext()
-                Task { await ReminderScheduler.shared.refreshReminder(for: item) }
+                refreshReminder(for: item)
             }
         case .edit(let item):
             ActivityEditorView(mode: .edit(item)) { draft in
@@ -251,21 +259,26 @@ struct ContentView: View {
             item.notes = cleanedDraft.notes
             item.reminderEnabled = cleanedDraft.reminderEnabled
             item.reminderIntervalDays = cleanedDraft.reminderIntervalDays
+            item.challengeEnabled = cleanedDraft.challengeEnabled
+            item.challengeTargetCount = cleanedDraft.challengeTargetCount
+            item.challengeWeekdaysRawValue = cleanedDraft.challengeWeekdaysRawValue
 
-            if let latestLog = item.sortedLogs.first {
-                latestLog.completedAt = cleanedDraft.lastCompletedAt
-                latestLog.note = cleanedDraft.notes
-            } else {
-                let log = ActivityLog(completedAt: cleanedDraft.lastCompletedAt, note: cleanedDraft.notes)
-                modelContext.insert(log)
-                item.addLog(log)
+            if !cleanedDraft.challengeEnabled {
+                if let latestLog = item.sortedLogs.first {
+                    latestLog.completedAt = cleanedDraft.lastCompletedAt
+                    latestLog.note = cleanedDraft.notes
+                } else {
+                    let log = ActivityLog(completedAt: cleanedDraft.lastCompletedAt, note: cleanedDraft.notes)
+                    modelContext.insert(log)
+                    item.addLog(log)
+                }
+
+                item.syncLastCompletedAtFromLogs()
             }
-
-            item.syncLastCompletedAtFromLogs()
         }
 
         saveContext()
-        Task { await ReminderScheduler.shared.refreshReminder(for: item) }
+        refreshReminder(for: item)
     }
 
     private func log(_ item: Item, with draft: ActivityLogDraft) {
@@ -282,7 +295,7 @@ struct ContentView: View {
         }
 
         saveContext()
-        Task { await ReminderScheduler.shared.refreshReminder(for: item) }
+        refreshReminder(for: item)
     }
 
     private func delete(_ log: ActivityLog, from item: Item) {
@@ -294,7 +307,7 @@ struct ContentView: View {
         }
 
         saveContext()
-        Task { await ReminderScheduler.shared.refreshReminder(for: item) }
+        refreshReminder(for: item)
     }
 
     private func delete(_ item: Item) {
@@ -307,6 +320,25 @@ struct ContentView: View {
         saveContext()
     }
 
+    private func refreshReminder(for item: Item) {
+        Task {
+            switch await ReminderScheduler.shared.refreshReminder(for: item) {
+            case .notNeeded, .scheduled:
+                break
+            case .authorizationDenied:
+                reminderAlert = ReminderAlert(
+                    title: "Notifications Are Off",
+                    message: "Enable notifications for Sincey in Settings, then save the activity again."
+                )
+            case .failed:
+                reminderAlert = ReminderAlert(
+                    title: "Reminder Not Scheduled",
+                    message: "Sincey couldn't schedule this reminder. Please try again."
+                )
+            }
+        }
+    }
+
     private func saveContext() {
         do {
             try modelContext.save()
@@ -314,6 +346,12 @@ struct ContentView: View {
             assertionFailure("Failed to save Sincey data: \(error)")
         }
     }
+}
+
+private struct ReminderAlert: Identifiable {
+    let id = UUID()
+    let title: String
+    let message: String
 }
 
 private extension View {
@@ -331,7 +369,18 @@ private struct HomeSearchAddBar: View {
     @Binding var searchText: String
     let addAction: () -> Void
 
+    @ViewBuilder
     var body: some View {
+#if os(visionOS)
+        controls
+#else
+        GlassEffectContainer(spacing: 10) {
+            controls
+        }
+#endif
+    }
+
+    private var controls: some View {
         HStack(spacing: 10) {
             HStack(spacing: 9) {
                 Image(systemName: "magnifyingglass")
@@ -358,7 +407,7 @@ private struct HomeSearchAddBar: View {
             .padding(.horizontal, 14)
             .frame(height: 48)
             .frame(maxWidth: .infinity)
-            .daysBackGlass(cornerRadius: 18, tint: .white.opacity(0.14), interactive: true)
+            .daysBackFloatingSurface(cornerRadius: 18)
 
             Button(action: addAction) {
                 Image(systemName: "plus")
@@ -368,7 +417,7 @@ private struct HomeSearchAddBar: View {
             }
             .accessibilityLabel("Add Activity")
             .buttonBorderShape(.circle)
-            .daysBackProminentButton()
+            .daysBackPrimaryActionStyle()
         }
         .frame(maxWidth: 760)
         .frame(maxWidth: .infinity)
@@ -545,7 +594,10 @@ private struct ReminderFilterEmptyActivitiesView: View {
                 .font(.system(size: 38, weight: .semibold))
                 .foregroundStyle(filter.tint)
                 .frame(width: 64, height: 64)
-                .daysBackGlass(cornerRadius: 22, tint: filter.tint.opacity(0.14))
+                .background(
+                    filter.tint.opacity(0.14),
+                    in: RoundedRectangle(cornerRadius: 22, style: .continuous)
+                )
 
             VStack(alignment: .leading, spacing: 8) {
                 Text(filter.emptyTitle)
@@ -565,7 +617,7 @@ private struct ReminderFilterEmptyActivitiesView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(24)
-        .daysBackGlass(cornerRadius: 28, tint: .white.opacity(0.12))
+        .daysBackSurface(cornerRadius: 28)
     }
 }
 

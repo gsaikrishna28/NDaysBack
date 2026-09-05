@@ -22,15 +22,8 @@ struct ActivityCard: View {
 
     @State private var hasAppeared = false
 
-    @ViewBuilder
     var body: some View {
-        if #available(iOS 26.0, macOS 26.0, visionOS 26.0, *) {
-            GlassEffectContainer(spacing: 10) {
-                cardContent
-            }
-        } else {
-            cardContent
-        }
+        cardContent
     }
 
     @ViewBuilder
@@ -44,43 +37,105 @@ struct ActivityCard: View {
     }
 
     private var compactCardContent: some View {
-        HStack(alignment: .center, spacing: 12) {
-            Button(action: historyAction) {
-                HStack(alignment: .center, spacing: 12) {
-                    icon
-                    summaryText
-                    Spacer(minLength: 0)
-                }
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(item.timelineSentence)
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 6) {
+                Button(action: historyAction) {
+                    HStack(alignment: .top, spacing: 12) {
+                        icon
 
-            VStack(alignment: .trailing, spacing: 9) {
-                HStack(spacing: 6) {
-                    ageBadge
-                    overflowMenu
-                }
-
-                Button(action: logAction) {
-                    Image(systemName: "plus")
-                        .font(.headline.weight(.bold))
-                        .foregroundStyle(Color.accentColor)
-                        .frame(width: 42, height: 42)
-                        .symbolEffect(.bounce, value: item.logCount)
+                        compactPrimarySummary
+                        Spacer(minLength: 0)
+                        ageBadge
+                    }
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityLabel(item.timelineSentence)
+
+                overflowMenu
+            }
+
+            HStack(alignment: .bottom, spacing: 12) {
+                if hasCompactStatus {
+                    compactStatus
+                }
+
+                Spacer(minLength: 0)
+
+                Button(action: logAction) {
+                    Label(item.challengeEnabled ? "Check In" : "Log", systemImage: "plus")
+                        .font(.callout.weight(.semibold))
+                        .symbolEffect(.bounce, value: item.logCount)
+                }
+                .daysBackSecondaryActionStyle()
+                .buttonBorderShape(.capsule)
                 .accessibilityLabel("Log \(item.title)")
-                .daysBackGlass(cornerRadius: 21, tint: Color.accentColor.opacity(0.22), interactive: true)
             }
         }
-        .padding(12)
+        .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .daysBackGlass(cornerRadius: 22, tint: .clear, interactive: true)
+        .daysBackSurface(cornerRadius: 22)
         .activityCardEntrance(hasAppeared: hasAppeared, item: item)
         .onAppear {
             hasAppeared = true
         }
         .accessibilityElement(children: .contain)
+    }
+
+    private var compactPrimarySummary: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(item.title)
+                .font(.headline.weight(.bold))
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+
+            if !item.challengeEnabled {
+                Text(item.activitySummary)
+                    .font(.callout.weight(.semibold))
+                    .foregroundStyle(.primary)
+                    .lineLimit(2)
+                    .contentTransition(.numericText())
+            }
+
+            if let challengeProgress = item.challengeProgress {
+                Text("\(challengeProgress.targetDays)-day challenge")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            } else {
+                Text(item.compactMetadata)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+        }
+    }
+
+    private var hasCompactStatus: Bool {
+        item.reminderStatusLabel != nil || item.challengeProgress != nil || !item.latestNote.isEmpty
+    }
+
+    private var compactStatus: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            if let reminderStatusLabel = item.reminderStatusLabel {
+                ReminderStatusBadge(
+                    status: item.reminderDueStatus,
+                    label: reminderStatusLabel
+                )
+            }
+
+            if let challengeProgress = item.challengeProgress {
+                ChallengeProgressSummary(progress: challengeProgress, tint: item.tint, style: .compact)
+            }
+
+            if !item.latestNote.isEmpty {
+                Text(item.latestNote)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+        }
     }
 
     private var expandedCardContent: some View {
@@ -108,17 +163,23 @@ struct ActivityCard: View {
 
             Button(action: historyAction) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(item.activitySummary)
-                        .font(.headline.weight(.semibold))
-                        .foregroundStyle(.primary)
-                        .lineLimit(2)
-                        .contentTransition(.numericText())
+                    if !item.challengeEnabled {
+                        Text(item.activitySummary)
+                            .font(.headline.weight(.semibold))
+                            .foregroundStyle(.primary)
+                            .lineLimit(2)
+                            .contentTransition(.numericText())
+                    }
 
                     if let reminderStatusLabel = item.reminderStatusLabel {
                         ReminderStatusBadge(
                             status: item.reminderDueStatus,
                             label: reminderStatusLabel
                         )
+                    }
+
+                    if let challengeProgress = item.challengeProgress {
+                        ChallengeProgressSummary(progress: challengeProgress, tint: item.tint, style: .expanded)
                     }
 
                     if !item.latestNote.isEmpty {
@@ -140,21 +201,20 @@ struct ActivityCard: View {
                     Label("History", systemImage: "clock")
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.plain)
-                .daysBackGlass(cornerRadius: 16, tint: .white.opacity(0.12), interactive: true)
+                .daysBackSecondaryActionStyle()
 
                 Button(action: logAction) {
                     Label("Log", systemImage: "plus")
                         .frame(maxWidth: .infinity)
                         .symbolEffect(.bounce, value: item.logCount)
                 }
-                .daysBackProminentButton()
+                .daysBackPrimaryActionStyle()
             }
             .font(.callout.weight(.semibold))
         }
         .padding(16)
         .frame(maxWidth: .infinity, minHeight: 210, alignment: .leading)
-        .daysBackGlass(cornerRadius: 26, tint: .clear, interactive: true)
+        .daysBackSurface(cornerRadius: 26)
         .activityCardEntrance(hasAppeared: hasAppeared, item: item)
         .onAppear {
             hasAppeared = true
@@ -162,46 +222,12 @@ struct ActivityCard: View {
         .accessibilityElement(children: .contain)
     }
 
-    private var summaryText: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text(item.title)
-                .font(.headline.weight(.bold))
-                .foregroundStyle(.primary)
-                .lineLimit(1)
-
-            Text(item.activitySummary)
-                .font(.callout.weight(.semibold))
-                .foregroundStyle(.primary)
-                .lineLimit(2)
-                .contentTransition(.numericText())
-
-            Text(item.compactMetadata)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-
-            if let reminderStatusLabel = item.reminderStatusLabel {
-                ReminderStatusBadge(
-                    status: item.reminderDueStatus,
-                    label: reminderStatusLabel
-                )
-            }
-
-            if !item.latestNote.isEmpty {
-                Text(item.latestNote)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
-        }
-    }
-
     private var icon: some View {
         Image(systemName: item.symbolName)
             .font(.title3.weight(.semibold))
             .foregroundStyle(item.tint)
             .frame(width: 44, height: 44)
-            .daysBackGlass(cornerRadius: 15, tint: item.tint.opacity(0.2))
+            .background(item.tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
     }
 
     private var ageBadge: some View {
@@ -230,9 +256,57 @@ struct ActivityCard: View {
                 .font(.headline)
                 .frame(width: 34, height: 34)
         }
-        .buttonStyle(.plain)
-        .daysBackGlass(cornerRadius: 12, tint: .clear, interactive: true)
+        .daysBackSecondaryActionStyle()
+        .buttonBorderShape(.circle)
         .accessibilityLabel("More options for \(item.title)")
+    }
+}
+
+private struct ChallengeProgressSummary: View {
+    enum Style {
+        case compact
+        case expanded
+    }
+
+    let progress: ChallengeProgress
+    let tint: Color
+    var style: Style = .expanded
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: style == .compact ? 4 : 5) {
+            if style == .expanded {
+                HStack(spacing: 7) {
+                    Label(progress.countLabel, systemImage: progress.isComplete ? "checkmark.seal.fill" : "flag.fill")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(tint)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+
+                    Text(progress.statusLabel)
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+
+                    Spacer(minLength: 0)
+                }
+            } else {
+                Text(progress.statusLabel)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(tint)
+                    .lineLimit(1)
+            }
+
+            ProgressView(value: progress.fraction)
+                .tint(tint)
+                .controlSize(.mini)
+
+            Text(progress.scheduleSummary)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(progress.accessibilityLabel)
     }
 }
 

@@ -49,7 +49,7 @@ struct ActivityEditorView: View {
             case .classifying:
                 return "Choosing the right wording and icon..."
             case .saving:
-                return "Saving memory..."
+                return "Saving..."
             }
         }
 
@@ -60,7 +60,7 @@ struct ActivityEditorView: View {
             case .classifying:
                 return "Using on-device intelligence"
             case .saving:
-                return "Saving memory"
+                return "Saving"
             }
         }
     }
@@ -94,7 +94,11 @@ struct ActivityEditorView: View {
                         detailsPanel
 
                         VStack(spacing: 12) {
-                            timingPanel
+                            challengePanel
+                            if !draft.challengeEnabled {
+                                timingPanel
+                                    .transition(.opacity.combined(with: .move(edge: .top)))
+                            }
                             reminderPanel
                         }
                     }
@@ -138,7 +142,7 @@ struct ActivityEditorView: View {
                     .accessibilityLabel(saveFlowState.accessibilityLabel)
                     .disabled(!canSave)
                     .keyboardShortcut(.defaultAction)
-                    .daysBackProminentButton()
+                    .daysBackPrimaryActionStyle()
                 }
             }
             .animation(.spring(response: 0.28, dampingFraction: 0.86), value: saveFlowState)
@@ -152,8 +156,16 @@ struct ActivityEditorView: View {
     private var detailsPanel: some View {
         EditorPanel(title: "Details", symbolName: "text.badge.plus") {
             VStack(spacing: 8) {
-                EditorTextField(title: "Activity", placeholder: "Movie, Restaurant, Read Book", text: $draft.title)
-                EditorTextField(title: "Note", placeholder: "Optional note", text: $draft.notes, axis: .vertical)
+                EditorTextField(
+                    title: draft.challengeEnabled ? "Challenge" : "Activity",
+                    placeholder: draft.challengeEnabled ? "Read 10 pages, Workout, No sugar" : "Movie, Restaurant, Read Book",
+                    text: $draft.title
+                )
+
+                if !draft.challengeEnabled {
+                    EditorTextField(title: "Note", placeholder: "Optional note", text: $draft.notes, axis: .vertical)
+                        .transition(.opacity.combined(with: .move(edge: .top)))
+                }
             }
         }
     }
@@ -203,6 +215,71 @@ struct ActivityEditorView: View {
         }
     }
 
+    private var challengePanel: some View {
+        EditorPanel(title: "Challenge", symbolName: draft.challengeEnabled ? "flag.fill" : "flag") {
+            VStack(alignment: .leading, spacing: 12) {
+                Toggle(isOn: $draft.challengeEnabled) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Make this a challenge")
+                            .font(.callout.weight(.semibold))
+                        Text(draft.challengeSummary)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(2)
+                    }
+                }
+                .toggleStyle(.switch)
+
+                if draft.challengeEnabled {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("Goal")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
+
+                        HStack(spacing: 8) {
+                            ChallengeLengthPresetButton(
+                                title: "50",
+                                isSelected: draft.challengeTargetCount == 50
+                            ) {
+                                draft.challengeTargetCount = 50
+                            }
+
+                            ChallengeLengthPresetButton(
+                                title: "100",
+                                isSelected: draft.challengeTargetCount == 100
+                            ) {
+                                draft.challengeTargetCount = 100
+                            }
+
+                            Stepper(value: $draft.challengeTargetCount, in: 1...999) {
+                                HStack(spacing: 6) {
+                                    TextField("Days", value: $draft.challengeTargetCount, format: .number)
+                                        .multilineTextAlignment(.trailing)
+                                        .frame(width: 54)
+                                        .padding(.horizontal, 9)
+                                        .padding(.vertical, 6)
+                                        .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+
+                                    Text("days")
+                                        .font(.callout)
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+                        }
+
+                        Text("Track on")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
+
+                        ChallengeWeekdaySelector(rawValue: $draft.challengeWeekdaysRawValue)
+                    }
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
     private func close() {
         dismiss()
     }
@@ -218,7 +295,7 @@ struct ActivityEditorView: View {
         let title = savingDraft.title.trimmingCharacters(in: .whitespacesAndNewlines)
         let currentIntelligenceState = ActivityIntelligence.shared.state
 
-        if mode.isAdding, !title.isEmpty, currentIntelligenceState == .available {
+        if mode.isAdding, !savingDraft.challengeEnabled, !title.isEmpty, currentIntelligenceState == .available {
             saveFlowState = .classifying
             let suggestion = await ActivityIntelligence.shared.suggestion(for: title)
             savingDraft.intelligentSuggestion = suggestion
@@ -235,10 +312,110 @@ struct ActivityEditorView: View {
     }
 }
 
+private struct ChallengeLengthPresetButton: View {
+    let title: String
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.callout.weight(.semibold))
+                .monospacedDigit()
+                .foregroundStyle(isSelected ? .white : Color.accentColor)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(
+                    isSelected ? Color.accentColor.gradient : Color.accentColor.opacity(0.14).gradient,
+                    in: Capsule()
+                )
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(title) day challenge")
+    }
+}
+
+private struct ChallengeWeekdaySelector: View {
+    @Binding var rawValue: Int
+
+    private var weekdaySet: ChallengeWeekdaySet {
+        let set = ChallengeWeekdaySet(rawValue: rawValue)
+        return set.isEmpty ? .all : set
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                ChallengeSchedulePresetButton(
+                    title: "Every day",
+                    isSelected: weekdaySet.normalizedRawValue == ChallengeWeekdaySet.all.rawValue
+                ) {
+                    rawValue = ChallengeWeekdaySet.all.rawValue
+                }
+
+                ChallengeSchedulePresetButton(
+                    title: "Weekdays",
+                    isSelected: weekdaySet.normalizedRawValue == ChallengeWeekdaySet.weekdays.rawValue
+                ) {
+                    rawValue = ChallengeWeekdaySet.weekdays.rawValue
+                }
+            }
+
+            HStack(spacing: 7) {
+                ForEach(ChallengeWeekday.displayOrder) { weekday in
+                    Button {
+                        toggle(weekday)
+                    } label: {
+                        Text(weekday.shortLabel)
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(weekdaySet.contains(weekday) ? .white : Color.accentColor)
+                            .frame(width: 32, height: 32)
+                            .background(
+                                weekdaySet.contains(weekday)
+                                    ? Color.accentColor.gradient
+                                    : Color.accentColor.opacity(0.14).gradient,
+                                in: Circle()
+                            )
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(weekday.fullName)
+                    .accessibilityAddTraits(weekdaySet.contains(weekday) ? .isSelected : [])
+                }
+            }
+        }
+    }
+
+    private func toggle(_ weekday: ChallengeWeekday) {
+        var set = weekdaySet
+        set.set(weekday, isIncluded: !set.contains(weekday))
+        rawValue = set.normalizedRawValue
+    }
+}
+
+private struct ChallengeSchedulePresetButton: View {
+    let title: String
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(isSelected ? .white : Color.accentColor)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 7)
+                .background(
+                    isSelected ? Color.accentColor.gradient : Color.accentColor.opacity(0.14).gradient,
+                    in: Capsule()
+                )
+        }
+        .buttonStyle(.plain)
+    }
+}
+
 extension ActivityEditorView.Mode {
     var isAdding: Bool {
         if case .add = self { return true }
         return false
     }
 }
-

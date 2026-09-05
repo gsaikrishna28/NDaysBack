@@ -12,31 +12,31 @@ struct EmptyActivitiesView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            Image(systemName: "archivebox.fill")
+            Image(systemName: "sparkles")
                 .font(.system(size: 42, weight: .semibold))
                 .foregroundStyle(.teal)
                 .frame(width: 68, height: 68)
-                .daysBackGlass(cornerRadius: 22, tint: .teal.opacity(0.18))
+                .background(.teal.opacity(0.14), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
 
             VStack(alignment: .leading, spacing: 8) {
-                Text("Your memory jar is empty")
+                Text("Start tracking something")
                     .font(.title2.weight(.bold))
 
-                Text("Drop in one thing you do sometimes. Sincey will remember when it last happened.")
+                Text("Remember when something last happened, or set up a challenge and check in as you make progress.")
                     .font(.body)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
             Button(action: addAction) {
-                Label("Start with one", systemImage: "plus")
+                Label("Add activity or challenge", systemImage: "plus")
                     .frame(maxWidth: .infinity)
             }
-            .daysBackProminentButton()
+            .daysBackPrimaryActionStyle()
         }
         .frame(maxWidth: .infinity)
         .padding(24)
-        .daysBackGlass(cornerRadius: 28, tint: .white.opacity(0.12))
+        .daysBackSurface(cornerRadius: 28)
     }
 }
 
@@ -50,7 +50,7 @@ struct SearchEmptyActivitiesView: View {
                 .font(.system(size: 38, weight: .semibold))
                 .foregroundStyle(.secondary)
                 .frame(width: 64, height: 64)
-                .daysBackGlass(cornerRadius: 22, tint: .white.opacity(0.14))
+                .background(Color.secondary.opacity(0.1), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
 
             VStack(alignment: .leading, spacing: 8) {
                 Text("No matches")
@@ -70,7 +70,6 @@ struct SearchEmptyActivitiesView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(24)
-        .daysBackGlass(cornerRadius: 28, tint: .white.opacity(0.12))
+        .daysBackSurface(cornerRadius: 28)
     }
 }
-

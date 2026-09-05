@@ -24,6 +24,22 @@ struct ActivityHistoryView: View {
         sortedLogs.filter { selectedLogIDs.contains($0.id) }
     }
 
+    private var sectionTitle: String {
+        item.challengeEnabled ? "Challenge progress" : "Memory trail"
+    }
+
+    private var emptyTitle: String {
+        item.challengeEnabled ? "No check-ins yet" : "No memories yet"
+    }
+
+    private var emptyDescription: String {
+        item.challengeEnabled ? "Log a check-in when you complete a tracked day." : "Add a log when this happens again."
+    }
+
+    private var navigationTitle: String {
+        item.challengeEnabled ? "Progress" : "History"
+    }
+
     var body: some View {
         NavigationStack {
             ZStack {
@@ -41,11 +57,11 @@ struct ActivityHistoryView: View {
                                 .foregroundStyle(.secondary)
                         }
                         .padding(18)
-                        .daysBackGlass(cornerRadius: 24, tint: item.tint.opacity(0.14))
+                        .daysBackSurface(cornerRadius: 24, tint: item.tint.opacity(0.1))
 
                         VStack(alignment: .leading, spacing: 12) {
                             HStack(spacing: 10) {
-                                Text("Memory trail")
+                                Text(sectionTitle)
                                     .font(.headline)
 
                                 Spacer(minLength: 0)
@@ -57,9 +73,9 @@ struct ActivityHistoryView: View {
 
                             if sortedLogs.isEmpty {
                                 ContentUnavailableView(
-                                    "No memories yet",
+                                    emptyTitle,
                                     systemImage: "tray",
-                                    description: Text("Add a log when this happens again.")
+                                    description: Text(emptyDescription)
                                 )
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 24)
@@ -74,20 +90,22 @@ struct ActivityHistoryView: View {
                                         isSelecting: isSelecting,
                                         isSelected: selectedLogIDs.contains(log.id),
                                         toggleSelection: { toggleSelection(for: log) },
-                                        deleteAction: { deleteMemoryAction(log) }
+                                        deleteAction: { deleteMemoryAction(log) },
+                                        deleteLabel: item.challengeEnabled ? "Delete Check-In" : "Delete Memory",
+                                        selectLabel: item.challengeEnabled ? "Select Check-In" : "Select Memory"
                                     )
                                 }
                             }
                         }
                         .padding(18)
-                        .daysBackGlass(cornerRadius: 24, tint: .white.opacity(0.1))
+                        .daysBackSurface(cornerRadius: 24)
                     }
                     .padding(20)
                     .frame(maxWidth: 720)
                     .frame(maxWidth: .infinity)
                 }
             }
-            .navigationTitle("History")
+            .navigationTitle(navigationTitle)
 #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
 #endif
@@ -99,7 +117,7 @@ struct ActivityHistoryView: View {
                         Image(systemName: "checkmark")
                     }
                     .accessibilityLabel("Done")
-                    .daysBackProminentButton()
+                    .daysBackPrimaryActionStyle()
                 }
             }
             .onChange(of: sortedLogs.map(\.id)) { _, logIDs in
@@ -123,8 +141,7 @@ struct ActivityHistoryView: View {
                     .padding(.horizontal, 12)
             }
             .font(.callout.weight(.semibold))
-            .buttonStyle(.plain)
-            .daysBackGlass(cornerRadius: 14, tint: .white.opacity(0.1), interactive: true)
+            .daysBackSecondaryActionStyle()
 
             Button(role: .destructive) {
                 deleteSelectedLogs()
@@ -133,11 +150,9 @@ struct ActivityHistoryView: View {
                     .labelStyle(.iconOnly)
                     .frame(width: 36, height: 36)
             }
-            .buttonStyle(.plain)
+            .daysBackSecondaryActionStyle()
             .disabled(selectedLogIDs.isEmpty)
-            .opacity(selectedLogIDs.isEmpty ? 0.45 : 1)
             .accessibilityLabel(deleteSelectedAccessibilityLabel)
-            .daysBackGlass(cornerRadius: 14, tint: .red.opacity(0.16), interactive: true)
         } else {
             Button {
                 withAnimation(.spring(response: 0.32, dampingFraction: 0.86)) {
@@ -149,13 +164,16 @@ struct ActivityHistoryView: View {
                     .frame(height: 36)
                     .padding(.horizontal, 12)
             }
-            .buttonStyle(.plain)
-            .daysBackGlass(cornerRadius: 14, tint: .white.opacity(0.1), interactive: true)
+            .daysBackSecondaryActionStyle()
         }
     }
 
     private var deleteSelectedAccessibilityLabel: String {
-        selectedLogIDs.count == 1 ? "Delete selected memory" : "Delete selected memories"
+        if item.challengeEnabled {
+            return selectedLogIDs.count == 1 ? "Delete selected check-in" : "Delete selected check-ins"
+        }
+
+        return selectedLogIDs.count == 1 ? "Delete selected memory" : "Delete selected memories"
     }
 
     private func toggleSelection(for log: ActivityLog) {
@@ -196,6 +214,8 @@ private struct ActivityHistoryRow: View {
     let isSelected: Bool
     let toggleSelection: () -> Void
     let deleteAction: () -> Void
+    let deleteLabel: String
+    let selectLabel: String
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -207,7 +227,7 @@ private struct ActivityHistoryRow: View {
                         .frame(width: 28, height: 28)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(isSelected ? "Deselect Memory" : "Select Memory")
+                .accessibilityLabel(isSelected ? selectLabel.replacingOccurrences(of: "Select", with: "Deselect") : selectLabel)
             }
 
             timelineMarker
@@ -248,10 +268,13 @@ private struct ActivityHistoryRow: View {
         .contentShape(.rect)
         .onTapGesture(perform: toggleSelection)
         .contextMenu {
-            Button("Delete Memory", systemImage: "trash", role: .destructive, action: deleteAction)
+            Button(deleteLabel, systemImage: "trash", role: .destructive, action: deleteAction)
         }
-        .accessibilityAction(named: Text("Delete Memory"), deleteAction)
-        .daysBackGlass(cornerRadius: 18, tint: isSelected ? item.tint.opacity(0.18) : .white.opacity(0.1), interactive: true)
+        .accessibilityAction(named: Text(deleteLabel), deleteAction)
+        .daysBackSurface(
+            cornerRadius: 18,
+            tint: isSelected ? item.tint.opacity(0.14) : nil
+        )
         .overlay {
             RoundedRectangle(cornerRadius: 18, style: .continuous)
                 .stroke(item.tint.opacity(isSelected ? 0.42 : 0), lineWidth: 1.5)

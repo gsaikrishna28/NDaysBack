@@ -30,11 +30,19 @@ extension Item {
     }
 
     var activitySummary: String {
+        if challengeEnabled {
+            return title
+        }
+
         guard logCount > 0 else { return "Tap plus to log the first memory" }
         return actionPhrase.sentenceCased
     }
 
     var compactMetadata: String {
+        if let challengeProgress {
+            return "\(challengeProgress.targetDays)-day challenge • \(challengeProgress.scheduleSummary)"
+        }
+
         guard logCount > 0 else { return "No memories yet" }
         return "\(compactLastLoggedAtLabel) • \(compactHistorySummary)"
     }
@@ -61,6 +69,10 @@ extension Item {
     }
 
     var compactDaysBackLabel: String {
+        if let challengeProgress {
+            return "\(challengeProgress.displayedCompletedDays)/\(challengeProgress.targetDays)"
+        }
+
         guard logCount > 0 else { return "New" }
 
         switch daysBack.days {
@@ -74,6 +86,10 @@ extension Item {
     }
 
     var daysBackAccessibilityLabel: String {
+        if let challengeProgress {
+            return challengeProgress.accessibilityLabel
+        }
+
         guard logCount > 0 else { return "New activity" }
         return daysBack.sentenceLabel
     }

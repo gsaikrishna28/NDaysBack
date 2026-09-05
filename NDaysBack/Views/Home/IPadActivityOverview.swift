@@ -57,7 +57,7 @@ struct IPadActivityOverview: View {
         }
         .padding(22)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .daysBackGlass(cornerRadius: 28, tint: .white.opacity(0.13))
+        .daysBackSurface(cornerRadius: 28)
         .accessibilityElement(children: .contain)
     }
 
@@ -72,7 +72,10 @@ struct IPadActivityOverview: View {
                         .font(.title3.weight(.semibold))
                         .foregroundStyle(latestItem.tint)
                         .frame(width: 46, height: 46)
-                        .daysBackGlass(cornerRadius: 16, tint: latestItem.tint.opacity(0.2))
+                        .background(
+                            latestItem.tint.opacity(0.14),
+                            in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        )
 
                     VStack(alignment: .leading, spacing: 3) {
                         Text(latestItem.title)

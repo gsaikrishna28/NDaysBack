@@ -20,7 +20,7 @@ struct EditorPanel<Content: View>: View {
             content
         }
         .padding(12)
-        .daysBackGlass(cornerRadius: 20, tint: .white.opacity(0.12))
+        .daysBackSurface(cornerRadius: 20)
     }
 }
 
@@ -40,7 +40,7 @@ struct SaveFlowStatusView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
-        .daysBackGlass(cornerRadius: 18, tint: .white.opacity(0.22))
+        .daysBackSurface(cornerRadius: 18)
         .accessibilityElement(children: .combine)
     }
 }
@@ -63,12 +63,11 @@ struct EditorTextField: View {
                 .frame(height: axis == .vertical ? 38 : 32, alignment: .topLeading)
                 .padding(.horizontal, 12)
                 .padding(.vertical, axis == .vertical ? 6 : 5)
-                .background(.white.opacity(0.18), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .overlay {
                     RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .stroke(.white.opacity(0.18), lineWidth: 1)
+                        .stroke(Color.primary.opacity(0.08), lineWidth: 1)
                 }
         }
     }
 }
-

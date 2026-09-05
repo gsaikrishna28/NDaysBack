@@ -38,6 +38,10 @@ extension Item {
     }
 
     var timelineSentence: String {
+        if let challengeProgress {
+            return "\(title), \(challengeProgress.accessibilityLabel)"
+        }
+
         guard logCount > 0 else { return "No memories logged yet." }
         return "You \(actionPhrase) \(daysBack.sentenceLabel)."
     }
@@ -98,6 +102,41 @@ extension Item {
 
         let daysUntil = DaysUntilValue(date: nextReminderDate)
         return "Nudge \(daysUntil.sentenceLabel)"
+    }
+
+    var challengeWeekdays: ChallengeWeekdaySet {
+        let weekdays = ChallengeWeekdaySet(rawValue: challengeWeekdaysRawValue)
+        return weekdays.isEmpty ? .all : weekdays
+    }
+
+    var challengeProgress: ChallengeProgress? {
+        challengeProgress(calendar: .current)
+    }
+
+    func challengeProgress(calendar: Calendar) -> ChallengeProgress? {
+        guard challengeEnabled else { return nil }
+
+        let targetDays = max(1, challengeTargetCount)
+        let trackedDays = Set(
+            sortedLogs
+                .map(\.completedAt)
+                .filter { isChallengeTrackingDay($0, calendar: calendar) }
+                .map { calendar.startOfDay(for: $0) }
+        )
+
+        return ChallengeProgress(
+            completedDays: trackedDays.count,
+            targetDays: targetDays,
+            scheduleSummary: challengeWeekdays.summary
+        )
+    }
+
+    func isChallengeTrackingDay(_ date: Date, calendar: Calendar) -> Bool {
+        guard let weekday = ChallengeWeekday(rawValue: calendar.component(.weekday, from: date)) else {
+            return true
+        }
+
+        return challengeWeekdays.contains(weekday)
     }
 
     func addLog(_ log: ActivityLog) {

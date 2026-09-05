@@ -19,6 +19,9 @@ final class Item {
     var notes: String = ""
     var reminderEnabled: Bool = false
     var reminderIntervalDays: Int = 30
+    var challengeEnabled: Bool = false
+    var challengeTargetCount: Int = 100
+    var challengeWeekdaysRawValue: Int = ChallengeWeekdaySet.all.rawValue
     @Relationship(deleteRule: .cascade, inverse: \ActivityLog.item) var logs: [ActivityLog]?
     
     init(
@@ -31,6 +34,9 @@ final class Item {
         notes: String = "",
         reminderEnabled: Bool = false,
         reminderIntervalDays: Int = 30,
+        challengeEnabled: Bool = false,
+        challengeTargetCount: Int = 100,
+        challengeWeekdaysRawValue: Int = ChallengeWeekdaySet.all.rawValue,
         logs: [ActivityLog]? = nil
     ) {
         self.title = title
@@ -42,6 +48,9 @@ final class Item {
         self.notes = notes
         self.reminderEnabled = reminderEnabled
         self.reminderIntervalDays = reminderIntervalDays
+        self.challengeEnabled = challengeEnabled
+        self.challengeTargetCount = challengeTargetCount
+        self.challengeWeekdaysRawValue = challengeWeekdaysRawValue
         self.logs = logs ?? [ActivityLog(completedAt: lastCompletedAt, note: notes)]
     }
 }
