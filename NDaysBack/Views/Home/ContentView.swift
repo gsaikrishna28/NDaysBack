@@ -523,43 +523,36 @@ private struct ReminderFilterBar: View {
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: 10) {
-                ForEach(ReminderFilter.allCases) { filter in
-                    filterButton(filter, fillsWidth: false)
-                }
-            }
-            .fixedSize(horizontal: true, vertical: false)
+            filterRow
 
-            LazyVGrid(
-                columns: [
-                    GridItem(.flexible(), spacing: 10),
-                    GridItem(.flexible(), spacing: 10)
-                ],
-                spacing: 10
-            ) {
-                ForEach(ReminderFilter.allCases) { filter in
-                    filterButton(filter, fillsWidth: true)
-                }
+            ScrollView(.horizontal) {
+                filterRow
+                    .scrollTargetLayout()
             }
+            .scrollIndicators(.hidden)
+            .scrollTargetBehavior(.viewAligned)
         }
         .padding(.vertical, 2)
         .accessibilityElement(children: .contain)
     }
 
-    private func filterButton(_ filter: ReminderFilter, fillsWidth: Bool) -> some View {
-        Button {
-            selection = filter
-        } label: {
-            ReminderFilterChip(
-                filter: filter,
-                count: filter.count(in: items),
-                isSelected: selection == filter
-            )
-            .frame(maxWidth: fillsWidth ? .infinity : nil)
+    private var filterRow: some View {
+        HStack(spacing: 7) {
+            ForEach(ReminderFilter.allCases) { filter in
+                Button {
+                    selection = filter
+                } label: {
+                    ReminderFilterChip(
+                        filter: filter,
+                        count: filter.count(in: items),
+                        isSelected: selection == filter
+                    )
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(filter.title), \(filter.count(in: items)) activities")
+            }
         }
-        .buttonStyle(.plain)
-        .fixedSize(horizontal: !fillsWidth, vertical: false)
-        .accessibilityLabel("\(filter.title), \(filter.count(in: items)) activities")
+        .fixedSize(horizontal: true, vertical: false)
     }
 }
 
@@ -569,28 +562,19 @@ private struct ReminderFilterChip: View {
     let isSelected: Bool
 
     var body: some View {
-        HStack(spacing: 7) {
-            Image(systemName: filter.symbolName)
-                .font(.caption.weight(.bold))
-
+        HStack(spacing: 5) {
             Text(filter.title)
-                .font(.callout.weight(.semibold))
+                .font(.caption.weight(.semibold))
 
             Text("\(count)")
-                .font(.caption.weight(.bold))
+                .font(.caption2.weight(.bold))
                 .monospacedDigit()
-                .foregroundStyle(isSelected ? .white : filter.tint)
-                .padding(.horizontal, 7)
-                .padding(.vertical, 3)
-                .background(
-                    isSelected ? .white.opacity(0.22) : filter.tint.opacity(0.14),
-                    in: Capsule()
-                )
+                .foregroundStyle(isSelected ? .white.opacity(0.78) : filter.tint.opacity(0.8))
         }
         .lineLimit(1)
         .foregroundStyle(isSelected ? .white : filter.tint)
-        .padding(.horizontal, 13)
-        .padding(.vertical, 10)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
         .background(
             isSelected ? filter.tint.gradient : Color.primary.opacity(0.06).gradient,
             in: Capsule()

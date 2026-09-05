@@ -253,11 +253,17 @@ struct ActivityCard: View {
             Button("Delete", systemImage: "trash", role: .destructive, action: deleteAction)
         } label: {
             Image(systemName: "ellipsis")
-                .font(.headline)
-                .frame(width: 34, height: 34)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .frame(width: 36, height: 30)
+                .background(Color.primary.opacity(0.05), in: Capsule())
+                .overlay {
+                    Capsule()
+                        .strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.5)
+                }
+                .contentShape(Capsule())
         }
-        .daysBackSecondaryActionStyle()
-        .buttonBorderShape(.circle)
+        .buttonStyle(.plain)
         .accessibilityLabel("More options for \(item.title)")
     }
 }
