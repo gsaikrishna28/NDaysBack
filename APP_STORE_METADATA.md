@@ -1,8 +1,14 @@
 # App Store Metadata Draft
 
-## What's New — Version 2.6
+## What's New — Version 3.0
 
-Sincey got a glow-up ✨ Enjoy cleaner cards, handy reminder filters, smoother challenge check-ins, and a few pesky bugs sent back in time.
+Sincey 3.0 has a fresh new look ✨
+
+- Redesigned activity cards make titles, dates, reminders, and notes easier to scan.
+- A modern activity editor puts the important details first and streamlines tracking options.
+- The new History timeline offers a cleaner view of memories and challenge check-ins.
+- Larger filters and refined controls make the app more comfortable to use.
+- Readability and spacing have been improved throughout.
 
 ## Promotional Text
 
@@ -25,7 +31,7 @@ Features:
 - Choose which weekdays count toward each challenge
 - See clear "days since" counters at a glance
 - Check in and see challenge progress on the home screen
-- Save a memory trail with dates and notes
+- Build an activity timeline with dates and notes
 - Search activities, challenges, and notes
 - Set optional reminder nudges after a custom number of days
 - Sync privately across your Apple devices with iCloud

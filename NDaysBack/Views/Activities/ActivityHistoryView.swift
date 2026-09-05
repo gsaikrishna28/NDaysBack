@@ -25,7 +25,7 @@ struct ActivityHistoryView: View {
     }
 
     private var sectionTitle: String {
-        item.challengeEnabled ? "Challenge progress" : "Memory trail"
+        item.challengeEnabled ? "Check-ins" : "Timeline"
     }
 
     private var emptyTitle: String {
@@ -40,70 +40,31 @@ struct ActivityHistoryView: View {
         item.challengeEnabled ? "Progress" : "History"
     }
 
+    private var deleteLogLabel: String {
+        item.challengeEnabled ? "Delete Check-In" : "Delete Memory"
+    }
+
+    private var selectLogLabel: String {
+        item.challengeEnabled ? "Select Check-In" : "Select Memory"
+    }
+
+    private var logCountLabel: String {
+        let noun: String
+
+        if item.challengeEnabled {
+            noun = sortedLogs.count == 1 ? "check-in" : "check-ins"
+        } else {
+            noun = sortedLogs.count == 1 ? "memory" : "memories"
+        }
+
+        return "\(sortedLogs.count) \(noun)"
+    }
+
     var body: some View {
         NavigationStack {
             ZStack {
                 DaysBackBackground()
-
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Label(item.title, systemImage: item.symbolName)
-                                .font(.title2.weight(.bold))
-                                .foregroundStyle(item.tint)
-
-                            Text(item.timelineSentence)
-                                .font(.headline)
-                                .foregroundStyle(.secondary)
-                        }
-                        .padding(18)
-                        .daysBackSurface(cornerRadius: 24, tint: item.tint.opacity(0.1))
-
-                        VStack(alignment: .leading, spacing: 12) {
-                            HStack(spacing: 10) {
-                                Text(sectionTitle)
-                                    .font(.headline)
-
-                                Spacer(minLength: 0)
-
-                                if !sortedLogs.isEmpty {
-                                    historyActions
-                                }
-                            }
-
-                            if sortedLogs.isEmpty {
-                                ContentUnavailableView(
-                                    emptyTitle,
-                                    systemImage: "tray",
-                                    description: Text(emptyDescription)
-                                )
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 24)
-                            } else {
-                                ForEach(Array(sortedLogs.enumerated()), id: \.element.id) { index, log in
-                                    ActivityHistoryRow(
-                                        item: item,
-                                        isFirst: index == 0,
-                                        isLast: index == sortedLogs.count - 1,
-                                        isLatest: index == 0,
-                                        log: log,
-                                        isSelecting: isSelecting,
-                                        isSelected: selectedLogIDs.contains(log.id),
-                                        toggleSelection: { toggleSelection(for: log) },
-                                        deleteAction: { deleteMemoryAction(log) },
-                                        deleteLabel: item.challengeEnabled ? "Delete Check-In" : "Delete Memory",
-                                        selectLabel: item.challengeEnabled ? "Select Check-In" : "Select Memory"
-                                    )
-                                }
-                            }
-                        }
-                        .padding(18)
-                        .daysBackSurface(cornerRadius: 24)
-                    }
-                    .padding(20)
-                    .frame(maxWidth: 720)
-                    .frame(maxWidth: .infinity)
-                }
+                historyScrollView
             }
             .navigationTitle(navigationTitle)
 #if os(iOS)
@@ -111,13 +72,9 @@ struct ActivityHistoryView: View {
 #endif
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button {
+                    Button(role: .confirm) {
                         dismiss()
-                    } label: {
-                        Image(systemName: "checkmark")
                     }
-                    .accessibilityLabel("Done")
-                    .daysBackPrimaryActionStyle()
                 }
             }
             .onChange(of: sortedLogs.map(\.id)) { _, logIDs in
@@ -130,6 +87,126 @@ struct ActivityHistoryView: View {
         }
     }
 
+    private var historyScrollView: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                activitySummary
+                historySection
+            }
+            .padding(20)
+            .frame(maxWidth: 720)
+            .frame(maxWidth: .infinity)
+        }
+    }
+
+    private var historySection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            historySectionHeader
+            historySectionContent
+        }
+    }
+
+    private var historySectionHeader: some View {
+        HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(sectionTitle)
+                    .font(.title3.weight(.bold))
+
+                if !sortedLogs.isEmpty {
+                    Text(logCountLabel)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+
+            Spacer(minLength: 0)
+
+            if !sortedLogs.isEmpty {
+                historyActions
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var historySectionContent: some View {
+        if sortedLogs.isEmpty {
+            ContentUnavailableView(
+                emptyTitle,
+                systemImage: "tray",
+                description: Text(emptyDescription)
+            )
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 24)
+        } else {
+            historyTimeline
+        }
+    }
+
+    private var historyTimeline: some View {
+        let logs = sortedLogs
+
+        return VStack(spacing: 0) {
+            ForEach(Array(logs.enumerated()), id: \.element.id) { index, log in
+                makeHistoryRow(log: log, index: index, logCount: logs.count)
+
+                if index < logs.count - 1 {
+                    Divider()
+                        .padding(.leading, 60)
+                }
+            }
+        }
+        .padding(.horizontal, 10)
+        .daysBackSurface(cornerRadius: 24)
+    }
+
+    private func makeHistoryRow(log: ActivityLog, index: Int, logCount: Int) -> ActivityHistoryRow {
+        ActivityHistoryRow(
+            item: item,
+            isFirst: index == 0,
+            isLast: index == logCount - 1,
+            isLatest: index == 0,
+            log: log,
+            isSelecting: isSelecting,
+            isSelected: selectedLogIDs.contains(log.id),
+            toggleSelection: { toggleSelection(for: log) },
+            deleteAction: { deleteMemoryAction(log) },
+            deleteLabel: deleteLogLabel,
+            selectLabel: selectLogLabel
+        )
+    }
+
+    private var activitySummary: some View {
+        HStack(spacing: 14) {
+            Image(systemName: item.symbolName)
+                .font(.title2.weight(.semibold))
+                .foregroundStyle(.white)
+                .frame(width: 54, height: 54)
+                .background(
+                    item.tint.gradient,
+                    in: RoundedRectangle(cornerRadius: 17, style: .continuous)
+                )
+                .shadow(color: item.tint.opacity(0.22), radius: 10, y: 5)
+
+            VStack(alignment: .leading, spacing: 5) {
+                Text(item.title)
+                    .font(.title2.weight(.bold))
+                    .foregroundStyle(.primary)
+                    .lineLimit(2)
+
+                Text(item.timelineSentence)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Spacer(minLength: 0)
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .daysBackSurface(cornerRadius: 24, tint: item.tint.opacity(0.08))
+        .accessibilityElement(children: .combine)
+    }
+
     @ViewBuilder
     private var historyActions: some View {
         if isSelecting {
@@ -137,20 +214,23 @@ struct ActivityHistoryView: View {
                 endSelection()
             } label: {
                 Text("Cancel")
-                    .frame(height: 36)
-                    .padding(.horizontal, 12)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 8)
             }
-            .font(.callout.weight(.semibold))
-            .daysBackSecondaryActionStyle()
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .buttonStyle(.plain)
 
             Button(role: .destructive) {
                 deleteSelectedLogs()
             } label: {
                 Label("Delete", systemImage: "trash")
-                    .labelStyle(.iconOnly)
-                    .frame(width: 36, height: 36)
+                    .font(.subheadline.weight(.semibold))
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 8)
+                    .background(Color.red.opacity(0.12), in: Capsule())
             }
-            .daysBackSecondaryActionStyle()
+            .buttonStyle(.plain)
             .disabled(selectedLogIDs.isEmpty)
             .accessibilityLabel(deleteSelectedAccessibilityLabel)
         } else {
@@ -159,12 +239,14 @@ struct ActivityHistoryView: View {
                     isSelecting = true
                 }
             } label: {
-                Label("Select", systemImage: "checklist")
-                    .font(.callout.weight(.semibold))
-                    .frame(height: 36)
-                    .padding(.horizontal, 12)
+                Label("Select", systemImage: "checkmark.circle")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(item.tint)
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 8)
+                    .background(item.tint.opacity(0.12), in: Capsule())
             }
-            .daysBackSecondaryActionStyle()
+            .buttonStyle(.plain)
         }
     }
 
@@ -219,23 +301,12 @@ private struct ActivityHistoryRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            if isSelecting {
-                Button(action: toggleSelection) {
-                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                        .font(.title3.weight(.semibold))
-                        .foregroundStyle(isSelected ? item.tint : .secondary)
-                        .frame(width: 28, height: 28)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(isSelected ? selectLabel.replacingOccurrences(of: "Select", with: "Deselect") : selectLabel)
-            }
+            marker
 
-            timelineMarker
-
-            VStack(alignment: .leading, spacing: 5) {
+            VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) {
                     Text(log.completedAt.formatted(date: .abbreviated, time: .omitted))
-                        .font(.body.weight(.semibold))
+                        .font(.headline)
 
                     if isLatest {
                         Text("Latest")
@@ -254,16 +325,37 @@ private struct ActivityHistoryRow: View {
                 if !displayNote.isEmpty {
                     Text(displayNote)
                         .font(.callout)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.primary.opacity(0.78))
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
 
-            Spacer()
+            Spacer(minLength: 8)
+
+            if !isSelecting {
+                Menu {
+                    Button(deleteLabel, systemImage: "trash", role: .destructive, action: deleteAction)
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 36, height: 36)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("More options for \(log.completedAt.formatted(date: .abbreviated, time: .omitted))")
+            }
         }
-        .padding(14)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 16)
         .background(alignment: .topLeading) {
             timelineConnector
+        }
+        .background {
+            if isSelected {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(item.tint.opacity(0.12))
+            }
         }
         .contentShape(.rect)
         .onTapGesture(perform: toggleSelection)
@@ -271,20 +363,17 @@ private struct ActivityHistoryRow: View {
             Button(deleteLabel, systemImage: "trash", role: .destructive, action: deleteAction)
         }
         .accessibilityAction(named: Text(deleteLabel), deleteAction)
-        .daysBackSurface(
-            cornerRadius: 18,
-            tint: isSelected ? item.tint.opacity(0.14) : nil
+        .accessibilityAction(
+            named: Text(isSelected ? selectLabel.replacingOccurrences(of: "Select", with: "Deselect") : selectLabel),
+            toggleSelection
         )
-        .overlay {
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .stroke(item.tint.opacity(isSelected ? 0.42 : 0), lineWidth: 1.5)
-        }
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private var timelineConnector: some View {
         GeometryReader { proxy in
-            let topY = isFirst ? markerCenterY : -connectorRowOverlap
-            let bottomY = isLast ? markerCenterY : proxy.size.height + connectorRowOverlap
+            let topY = isFirst ? markerCenterY : 0
+            let bottomY = isLast ? markerCenterY : proxy.size.height
             let height = max(0, bottomY - topY)
 
             Capsule()
@@ -296,17 +385,30 @@ private struct ActivityHistoryRow: View {
         .accessibilityHidden(true)
     }
 
+    @ViewBuilder
+    private var marker: some View {
+        if isSelecting {
+            Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                .font(.title2.weight(.semibold))
+                .foregroundStyle(isSelected ? item.tint : .secondary)
+                .frame(width: 34, height: 34)
+                .accessibilityHidden(true)
+        } else {
+            timelineMarker
+        }
+    }
+
     private var timelineMarker: some View {
         ZStack {
             Circle()
                 .fill(isLatest ? item.tint.opacity(0.18) : Color.secondary.opacity(0.12))
-                .frame(width: 30, height: 30)
+                .frame(width: 34, height: 34)
 
             if isLatest {
                 Image(systemName: item.symbolName)
                     .font(.caption.weight(.bold))
                     .foregroundStyle(item.tint)
-                    .frame(width: 18, height: 18)
+                    .frame(width: 20, height: 20)
             } else {
                 Circle()
                     .fill(item.tint.opacity(0.72))
@@ -318,16 +420,11 @@ private struct ActivityHistoryRow: View {
     }
 
     private var markerCenterX: CGFloat {
-        let selectionOffset: CGFloat = isSelecting ? 40 : 0
-        return 14 + selectionOffset + 15
+        12 + 17
     }
 
     private var markerCenterY: CGFloat {
-        14 + 1 + 15
-    }
-
-    private var connectorRowOverlap: CGFloat {
-        6
+        16 + 17
     }
 
     private var displayNote: String {

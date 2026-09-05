@@ -13,14 +13,25 @@ struct EditorPanel<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Label(title, systemImage: symbolName)
-                .font(.headline)
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(spacing: 10) {
+                Image(systemName: symbolName)
+                    .font(.callout.weight(.semibold))
+                    .foregroundStyle(Color.accentColor)
+                    .frame(width: 34, height: 34)
+                    .background(
+                        Color.accentColor.opacity(0.14),
+                        in: RoundedRectangle(cornerRadius: 11, style: .continuous)
+                    )
+
+                Text(title)
+                    .font(.title3.weight(.bold))
+            }
 
             content
         }
-        .padding(12)
-        .daysBackSurface(cornerRadius: 20)
+        .padding(16)
+        .daysBackSurface(cornerRadius: 24)
     }
 }
 
@@ -50,24 +61,51 @@ struct EditorTextField: View {
     let placeholder: String
     @Binding var text: String
     var axis: Axis = .horizontal
+    @FocusState private var isFocused: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
+        VStack(alignment: .leading, spacing: 7) {
             Text(title)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(isFocused ? Color.accentColor : .secondary)
 
             TextField(placeholder, text: $text, axis: axis)
                 .textFieldStyle(.plain)
-                .lineLimit(axis == .vertical ? 1...2 : 1...1)
-                .frame(height: axis == .vertical ? 38 : 32, alignment: .topLeading)
-                .padding(.horizontal, 12)
-                .padding(.vertical, axis == .vertical ? 6 : 5)
-                .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .font(.body)
+                .lineLimit(axis == .vertical ? 1...3 : 1...1)
+                .focused($isFocused)
+                .padding(.horizontal, 14)
+                .padding(.vertical, axis == .vertical ? 12 : 14)
+                .frame(minHeight: axis == .vertical ? 70 : 52, alignment: .topLeading)
+                .background(
+                    isFocused ? Color.accentColor.opacity(0.08) : Color.primary.opacity(0.05),
+                    in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+                )
                 .overlay {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .stroke(Color.primary.opacity(0.08), lineWidth: 1)
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .stroke(
+                            isFocused ? Color.accentColor.opacity(0.55) : Color.primary.opacity(0.08),
+                            lineWidth: isFocused ? 1.5 : 1
+                        )
                 }
         }
+        .animation(.easeOut(duration: 0.18), value: isFocused)
+    }
+}
+
+struct EditorOptionIcon: View {
+    let symbolName: String
+    let tint: Color
+
+    var body: some View {
+        Image(systemName: symbolName)
+            .font(.callout.weight(.semibold))
+            .foregroundStyle(tint)
+            .frame(width: 36, height: 36)
+            .background(
+                tint.opacity(0.14),
+                in: RoundedRectangle(cornerRadius: 11, style: .continuous)
+            )
+            .accessibilityHidden(true)
     }
 }

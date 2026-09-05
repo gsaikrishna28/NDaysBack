@@ -37,13 +37,18 @@ struct ActivityCard: View {
     }
 
     private var compactCardContent: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top, spacing: 6) {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .center, spacing: 8) {
                 Button(action: historyAction) {
-                    HStack(alignment: .top, spacing: 12) {
+                    HStack(alignment: .center, spacing: 12) {
                         icon
 
-                        compactPrimarySummary
+                        Text(item.title)
+                            .font(.title3.weight(.bold))
+                            .foregroundStyle(.primary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
+
                         Spacer(minLength: 0)
                         ageBadge
                     }
@@ -56,26 +61,42 @@ struct ActivityCard: View {
                 overflowMenu
             }
 
-            HStack(alignment: .bottom, spacing: 12) {
-                if hasCompactStatus {
-                    compactStatus
+            Button(action: historyAction) {
+                compactPrimarySummary
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(item.timelineSentence)
+
+            HStack(alignment: .center, spacing: 12) {
+                if !item.latestNote.isEmpty {
+                    compactNote
                 }
 
                 Spacer(minLength: 0)
 
                 Button(action: logAction) {
-                    Label(item.challengeEnabled ? "Check In" : "Log", systemImage: "plus")
-                        .font(.callout.weight(.semibold))
-                        .symbolEffect(.bounce, value: item.logCount)
+                    HStack(spacing: 6) {
+                        Image(systemName: "plus")
+                            .symbolEffect(.bounce, value: item.logCount)
+
+                        Text(item.challengeEnabled ? "Check In" : "Log")
+                            .lineLimit(1)
+                    }
+                    .font(.callout.weight(.semibold))
+                    .fixedSize(horizontal: true, vertical: true)
                 }
                 .daysBackSecondaryActionStyle()
                 .buttonBorderShape(.capsule)
+                .fixedSize(horizontal: true, vertical: true)
+                .layoutPriority(1)
                 .accessibilityLabel("Log \(item.title)")
             }
         }
-        .padding(14)
+        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .daysBackSurface(cornerRadius: 22)
+        .daysBackSurface(cornerRadius: 24)
         .activityCardEntrance(hasAppeared: hasAppeared, item: item)
         .onAppear {
             hasAppeared = true
@@ -84,15 +105,10 @@ struct ActivityCard: View {
     }
 
     private var compactPrimarySummary: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text(item.title)
-                .font(.headline.weight(.bold))
-                .foregroundStyle(.primary)
-                .lineLimit(1)
-
+        VStack(alignment: .leading, spacing: 6) {
             if !item.challengeEnabled {
                 Text(item.activitySummary)
-                    .font(.callout.weight(.semibold))
+                    .font(.headline.weight(.semibold))
                     .foregroundStyle(.primary)
                     .lineLimit(2)
                     .contentTransition(.numericText())
@@ -100,24 +116,16 @@ struct ActivityCard: View {
 
             if let challengeProgress = item.challengeProgress {
                 Text("\(challengeProgress.targetDays)-day challenge")
-                    .font(.caption)
+                    .font(.subheadline.weight(.medium))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             } else {
                 Text(item.compactMetadata)
-                    .font(.caption)
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
-        }
-    }
 
-    private var hasCompactStatus: Bool {
-        item.reminderStatusLabel != nil || item.challengeProgress != nil || !item.latestNote.isEmpty
-    }
-
-    private var compactStatus: some View {
-        VStack(alignment: .leading, spacing: 5) {
             if let reminderStatusLabel = item.reminderStatusLabel {
                 ReminderStatusBadge(
                     status: item.reminderDueStatus,
@@ -128,14 +136,29 @@ struct ActivityCard: View {
             if let challengeProgress = item.challengeProgress {
                 ChallengeProgressSummary(progress: challengeProgress, tint: item.tint, style: .compact)
             }
-
-            if !item.latestNote.isEmpty {
-                Text(item.latestNote)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
         }
+    }
+
+    private var compactNote: some View {
+        Label {
+            Text(item.latestNote)
+                .font(.callout.weight(.medium))
+                .foregroundStyle(Color.primary.opacity(0.82))
+                .lineLimit(1)
+        } icon: {
+            Image(systemName: "note.text")
+                .font(.callout.weight(.semibold))
+                .foregroundStyle(item.tint)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            Color.primary.opacity(0.05),
+            in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+        )
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Note: \(item.latestNote)")
     }
 
     private var expandedCardContent: some View {

@@ -90,19 +90,22 @@ struct ActivityEditorView: View {
             ZStack {
                 DaysBackBackground()
                 ScrollView {
-                    VStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 24) {
+                        editorIntroduction
                         detailsPanel
 
-                        VStack(spacing: 12) {
-                            challengePanel
-                            if !draft.challengeEnabled {
-                                timingPanel
-                                    .transition(.opacity.combined(with: .move(edge: .top)))
-                            }
-                            reminderPanel
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Tracking")
+                                .font(.title3.weight(.bold))
+                                .padding(.horizontal, 2)
+
+                            trackingPanel
                         }
                     }
-                    .padding(16)
+                    .padding(.horizontal, 18)
+                    .padding(.vertical, 22)
+                    .frame(maxWidth: 640)
+                    .frame(maxWidth: .infinity)
                 }
                 .scrollIndicators(.hidden)
 
@@ -153,12 +156,28 @@ struct ActivityEditorView: View {
         draft.isValid && !saveFlowState.isActive
     }
 
+    private var editorIntroduction: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(mode.isAdding ? "What would you like to track?" : "Update your activity")
+                .font(.title2.weight(.bold))
+
+            Text("Add the essentials first, then choose how Sincey should keep track of it.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.horizontal, 2)
+    }
+
     private var detailsPanel: some View {
-        EditorPanel(title: "Details", symbolName: "text.badge.plus") {
-            VStack(spacing: 8) {
+        EditorPanel(
+            title: draft.challengeEnabled ? "Challenge details" : "Activity details",
+            symbolName: draft.challengeEnabled ? "flag.fill" : "sparkles"
+        ) {
+            VStack(spacing: 16) {
                 EditorTextField(
                     title: draft.challengeEnabled ? "Challenge" : "Activity",
-                    placeholder: draft.challengeEnabled ? "Read 10 pages, Workout, No sugar" : "Movie, Restaurant, Read Book",
+                    placeholder: draft.challengeEnabled ? "e.g. Read 10 pages" : "e.g. Read a book",
                     text: $draft.title
                 )
 
@@ -170,31 +189,68 @@ struct ActivityEditorView: View {
         }
     }
 
-    private var timingPanel: some View {
-        EditorPanel(title: "Timing", symbolName: "calendar") {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Last time")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
+    private var trackingPanel: some View {
+        VStack(spacing: 0) {
+            challengePanel
 
-                DatePicker(
-                    "Last time",
-                    selection: $draft.lastCompletedAt,
-                    in: ...Date.now,
-                    displayedComponents: .date
-                )
-                .labelsHidden()
+            if !draft.challengeEnabled {
+                optionDivider
+
+                timingPanel
+                    .transition(.opacity.combined(with: .move(edge: .top)))
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+
+            optionDivider
+            reminderPanel
         }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 4)
+        .daysBackSurface(cornerRadius: 24)
+        .animation(.snappy(duration: 0.26), value: draft.challengeEnabled)
+        .animation(.snappy(duration: 0.26), value: draft.reminderEnabled)
+    }
+
+    private var optionDivider: some View {
+        Divider()
+            .padding(.leading, 48)
+    }
+
+    private var timingPanel: some View {
+        HStack(spacing: 12) {
+            EditorOptionIcon(symbolName: "calendar", tint: .blue)
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Last completed")
+                    .font(.callout.weight(.semibold))
+                Text("When it last happened")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            Spacer(minLength: 8)
+
+            DatePicker(
+                "Last completed",
+                selection: $draft.lastCompletedAt,
+                in: ...Date.now,
+                displayedComponents: .date
+            )
+            .labelsHidden()
+        }
+        .padding(.vertical, 14)
     }
 
     private var reminderPanel: some View {
-        EditorPanel(title: "Reminder", symbolName: draft.reminderEnabled ? "bell.fill" : "bell") {
-            VStack(alignment: .leading, spacing: 10) {
-                Toggle(isOn: $draft.reminderEnabled) {
+        VStack(alignment: .leading, spacing: 0) {
+            Toggle(isOn: $draft.reminderEnabled) {
+                HStack(spacing: 12) {
+                    EditorOptionIcon(
+                        symbolName: draft.reminderEnabled ? "bell.fill" : "bell",
+                        tint: .indigo
+                    )
+
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("Nudge me if I forget")
+                        Text("Reminder")
                             .font(.callout.weight(.semibold))
                         Text(draft.reminderSummary)
                             .font(.caption)
@@ -202,25 +258,46 @@ struct ActivityEditorView: View {
                             .lineLimit(2)
                     }
                 }
-                .toggleStyle(.switch)
+            }
+            .toggleStyle(.switch)
+            .tint(.accentColor)
+            .padding(.vertical, 14)
 
-                if draft.reminderEnabled {
+            if draft.reminderEnabled {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Remind me")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+
                     Stepper(value: $draft.reminderIntervalDays, in: 1...365) {
                         Text("After \(draft.reminderIntervalDays) days")
-                            .font(.callout)
+                            .font(.callout.weight(.medium))
+                            .monospacedDigit()
                     }
+                    .padding(12)
+                    .background(
+                        Color.primary.opacity(0.05),
+                        in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    )
                 }
+                .padding(.leading, 48)
+                .padding(.bottom, 14)
+                .transition(.opacity.combined(with: .move(edge: .top)))
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
     private var challengePanel: some View {
-        EditorPanel(title: "Challenge", symbolName: draft.challengeEnabled ? "flag.fill" : "flag") {
-            VStack(alignment: .leading, spacing: 12) {
-                Toggle(isOn: $draft.challengeEnabled) {
+        VStack(alignment: .leading, spacing: 0) {
+            Toggle(isOn: $draft.challengeEnabled) {
+                HStack(spacing: 12) {
+                    EditorOptionIcon(
+                        symbolName: draft.challengeEnabled ? "flag.fill" : "flag",
+                        tint: .orange
+                    )
+
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("Make this a challenge")
+                        Text("Challenge")
                             .font(.callout.weight(.semibold))
                         Text(draft.challengeSummary)
                             .font(.caption)
@@ -228,55 +305,58 @@ struct ActivityEditorView: View {
                             .lineLimit(2)
                     }
                 }
-                .toggleStyle(.switch)
+            }
+            .toggleStyle(.switch)
+            .tint(.accentColor)
+            .padding(.vertical, 14)
 
-                if draft.challengeEnabled {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text("Goal")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.secondary)
+            if draft.challengeEnabled {
+                VStack(alignment: .leading, spacing: 14) {
+                    Text("Goal length")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
 
-                        HStack(spacing: 8) {
-                            ChallengeLengthPresetButton(
-                                title: "50",
-                                isSelected: draft.challengeTargetCount == 50
-                            ) {
-                                draft.challengeTargetCount = 50
-                            }
-
-                            ChallengeLengthPresetButton(
-                                title: "100",
-                                isSelected: draft.challengeTargetCount == 100
-                            ) {
-                                draft.challengeTargetCount = 100
-                            }
-
-                            Stepper(value: $draft.challengeTargetCount, in: 1...999) {
-                                HStack(spacing: 6) {
-                                    TextField("Days", value: $draft.challengeTargetCount, format: .number)
-                                        .multilineTextAlignment(.trailing)
-                                        .frame(width: 54)
-                                        .padding(.horizontal, 9)
-                                        .padding(.vertical, 6)
-                                        .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-
-                                    Text("days")
-                                        .font(.callout)
-                                        .foregroundStyle(.secondary)
-                                }
-                            }
+                    HStack(spacing: 8) {
+                        ChallengeLengthPresetButton(
+                            title: "50",
+                            isSelected: draft.challengeTargetCount == 50
+                        ) {
+                            draft.challengeTargetCount = 50
                         }
 
-                        Text("Track on")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.secondary)
+                        ChallengeLengthPresetButton(
+                            title: "100",
+                            isSelected: draft.challengeTargetCount == 100
+                        ) {
+                            draft.challengeTargetCount = 100
+                        }
 
-                        ChallengeWeekdaySelector(rawValue: $draft.challengeWeekdaysRawValue)
+                        Stepper(value: $draft.challengeTargetCount, in: 1...999) {
+                            HStack(spacing: 6) {
+                                TextField("Days", value: $draft.challengeTargetCount, format: .number)
+                                    .multilineTextAlignment(.trailing)
+                                    .frame(width: 54)
+                                    .padding(.horizontal, 9)
+                                    .padding(.vertical, 6)
+                                    .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+
+                                Text("days")
+                                    .font(.callout)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
                     }
-                    .transition(.opacity.combined(with: .move(edge: .top)))
+
+                    Text("Track on")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+
+                    ChallengeWeekdaySelector(rawValue: $draft.challengeWeekdaysRawValue)
                 }
+                .padding(.leading, 48)
+                .padding(.bottom, 14)
+                .transition(.opacity.combined(with: .move(edge: .top)))
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 

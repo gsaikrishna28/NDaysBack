@@ -562,19 +562,20 @@ private struct ReminderFilterChip: View {
     let isSelected: Bool
 
     var body: some View {
-        HStack(spacing: 5) {
+        HStack(spacing: 6) {
             Text(filter.title)
-                .font(.caption.weight(.semibold))
+                .font(.subheadline.weight(.semibold))
 
             Text("\(count)")
-                .font(.caption2.weight(.bold))
+                .font(.caption.weight(.bold))
                 .monospacedDigit()
                 .foregroundStyle(isSelected ? .white.opacity(0.78) : filter.tint.opacity(0.8))
         }
         .lineLimit(1)
         .foregroundStyle(isSelected ? .white : filter.tint)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 8)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .frame(minHeight: 44)
         .background(
             isSelected ? filter.tint.gradient : Color.primary.opacity(0.06).gradient,
             in: Capsule()
