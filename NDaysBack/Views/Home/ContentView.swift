@@ -522,26 +522,44 @@ private struct ReminderFilterBar: View {
     @Binding var selection: ReminderFilter
 
     var body: some View {
-        ScrollView(.horizontal) {
+        ViewThatFits(in: .horizontal) {
             HStack(spacing: 10) {
                 ForEach(ReminderFilter.allCases) { filter in
-                    Button {
-                        selection = filter
-                    } label: {
-                        ReminderFilterChip(
-                            filter: filter,
-                            count: filter.count(in: items),
-                            isSelected: selection == filter
-                        )
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("\(filter.title), \(filter.count(in: items)) activities")
+                    filterButton(filter, fillsWidth: false)
                 }
             }
-            .padding(.vertical, 2)
+            .fixedSize(horizontal: true, vertical: false)
+
+            LazyVGrid(
+                columns: [
+                    GridItem(.flexible(), spacing: 10),
+                    GridItem(.flexible(), spacing: 10)
+                ],
+                spacing: 10
+            ) {
+                ForEach(ReminderFilter.allCases) { filter in
+                    filterButton(filter, fillsWidth: true)
+                }
+            }
         }
-        .scrollIndicators(.hidden)
+        .padding(.vertical, 2)
         .accessibilityElement(children: .contain)
+    }
+
+    private func filterButton(_ filter: ReminderFilter, fillsWidth: Bool) -> some View {
+        Button {
+            selection = filter
+        } label: {
+            ReminderFilterChip(
+                filter: filter,
+                count: filter.count(in: items),
+                isSelected: selection == filter
+            )
+            .frame(maxWidth: fillsWidth ? .infinity : nil)
+        }
+        .buttonStyle(.plain)
+        .fixedSize(horizontal: !fillsWidth, vertical: false)
+        .accessibilityLabel("\(filter.title), \(filter.count(in: items)) activities")
     }
 }
 

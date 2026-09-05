@@ -6,6 +6,9 @@
 //
 
 import SwiftUI
+#if os(iOS)
+import UIKit
+#endif
 
 struct DaysBackBackground: View {
     @Environment(\.colorScheme) private var colorScheme
@@ -98,6 +101,8 @@ extension View {
 }
 
 private struct DaysBackSurfaceModifier: ViewModifier {
+    @Environment(\.colorScheme) private var colorScheme
+
     let cornerRadius: CGFloat
     let tint: Color?
 
@@ -105,13 +110,30 @@ private struct DaysBackSurfaceModifier: ViewModifier {
         content
             .background {
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .fill(.regularMaterial)
+                    .fill(surfaceStyle)
                     .overlay {
                         if let tint {
                             RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                                 .fill(tint)
                         }
                     }
-                }
+                    .overlay {
+                        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                            .strokeBorder(Color.primary.opacity(0.06), lineWidth: 0.5)
+                    }
+                    .shadow(
+                        color: .black.opacity(colorScheme == .dark ? 0.18 : 0.06),
+                        radius: 8,
+                        y: 3
+                    )
+            }
+    }
+
+    private var surfaceStyle: AnyShapeStyle {
+#if os(iOS)
+        AnyShapeStyle(Color(uiColor: .secondarySystemBackground))
+#else
+        AnyShapeStyle(.regularMaterial)
+#endif
     }
 }
