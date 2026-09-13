@@ -57,9 +57,8 @@ struct ActivityDraft {
     }
 
     init(item: Item) {
-        let suggestedPhrase = ActivitySuggestion.make(for: item.title).actionPhrase
         self.title = item.title
-        self.customActionPhrase = item.actionPhrase == suggestedPhrase ? "" : item.actionPhrase
+        self.customActionPhrase = item.actionPhrase
         self.lastCompletedAt = item.lastCompletedAt
         self.notes = item.notes
         self.reminderEnabled = item.reminderEnabled
@@ -67,7 +66,11 @@ struct ActivityDraft {
         self.challengeEnabled = item.challengeEnabled
         self.challengeTargetCount = item.challengeTargetCount
         self.challengeWeekdaysRawValue = item.challengeWeekdaysRawValue
-        self.intelligentSuggestion = nil
+        self.intelligentSuggestion = ActivitySuggestion(
+            actionPhrase: item.actionPhrase,
+            symbolName: item.symbolName,
+            tintName: item.tintName
+        )
     }
 
     var isValid: Bool {
@@ -84,7 +87,8 @@ struct ActivityDraft {
         }
 
         let phrase = customActionPhrase.trimmingCharacters(in: .whitespacesAndNewlines)
-        return phrase.isEmpty ? suggestion.actionPhrase : phrase
+        if !phrase.isEmpty { return phrase }
+        return intelligentSuggestion?.actionPhrase.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
     }
 
     var symbolName: String {
@@ -157,6 +161,6 @@ struct ActivityDraft {
     }
 
     private var suggestion: ActivitySuggestion {
-        intelligentSuggestion ?? ActivitySuggestion.make(for: title)
+        intelligentSuggestion ?? ActivitySuggestion.fallback(for: title)
     }
 }

@@ -43,7 +43,13 @@ extension Item {
         }
 
         guard logCount > 0 else { return "No memories logged yet." }
-        return "You \(actionPhrase) \(daysBack.sentenceLabel)."
+        let generatedPhrase = actionPhrase.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        if generatedPhrase.isEmpty {
+            return "\(title) was logged \(daysBack.sentenceLabel)."
+        }
+
+        return "You \(generatedPhrase) \(daysBack.sentenceLabel)."
     }
 
     var sortedLogs: [ActivityLog] {

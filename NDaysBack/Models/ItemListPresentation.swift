@@ -13,6 +13,32 @@ enum ReminderDueStatus: Equatable {
     case upcoming(days: Int)
     case none
 
+    var compactLabel: String? {
+        switch self {
+        case .overdue(let days):
+            return "\(days)d late"
+        case .dueToday:
+            return "Today"
+        case .upcoming(let days):
+            return days == 1 ? "Tomorrow" : "\(days)d"
+        case .none:
+            return nil
+        }
+    }
+
+    var accessibilityLabel: String? {
+        switch self {
+        case .overdue(let days):
+            return days == 1 ? "Overdue by 1 day" : "Overdue by \(days) days"
+        case .dueToday:
+            return "Due today"
+        case .upcoming(let days):
+            return days == 1 ? "Due tomorrow" : "Due in \(days) days"
+        case .none:
+            return nil
+        }
+    }
+
     var isActionable: Bool {
         switch self {
         case .overdue, .dueToday:
@@ -24,18 +50,16 @@ enum ReminderDueStatus: Equatable {
 }
 
 extension Item {
+    var cardTitle: String {
+        guard !challengeEnabled else { return title }
+
+        let generatedPhrase = actionPhrase.trimmingCharacters(in: .whitespacesAndNewlines)
+        return generatedPhrase.isEmpty ? title : generatedPhrase.sentenceCased
+    }
+
     var lastLoggedAtLabel: String {
         guard logCount > 0 else { return "No memories yet" }
         return lastCompletedAt.formatted(date: .abbreviated, time: .omitted)
-    }
-
-    var activitySummary: String {
-        if challengeEnabled {
-            return title
-        }
-
-        guard logCount > 0 else { return "Tap plus to log the first memory" }
-        return actionPhrase.sentenceCased
     }
 
     var compactMetadata: String {
@@ -77,11 +101,11 @@ extension Item {
 
         switch daysBack.days {
         case 0:
-            return "Today"
+            return "Logged today"
         case 1:
-            return "1d"
+            return "1d ago"
         default:
-            return "\(daysBack.days)d"
+            return "\(daysBack.days)d ago"
         }
     }
 
@@ -122,16 +146,11 @@ extension Item {
     }
 
     var reminderStatusLabel: String? {
-        switch reminderDueStatus {
-        case .overdue(let days):
-            return days == 1 ? "Overdue by 1 day" : "Overdue by \(days) days"
-        case .dueToday:
-            return "Due today"
-        case .upcoming(let days):
-            return days == 1 ? "Due tomorrow" : "Due in \(days) days"
-        case .none:
-            return nil
-        }
+        reminderDueStatus.compactLabel
+    }
+
+    var reminderStatusAccessibilityLabel: String? {
+        reminderDueStatus.accessibilityLabel
     }
 
     var reminderSortGroup: Int {

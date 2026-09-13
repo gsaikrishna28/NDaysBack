@@ -60,7 +60,10 @@ final class ReminderScheduler {
 
             let content = UNMutableNotificationContent()
             content.title = item.title
-            content.body = "It has been \(item.reminderIntervalDays) days since you \(item.actionPhrase)."
+            let generatedPhrase = item.actionPhrase.trimmingCharacters(in: .whitespacesAndNewlines)
+            content.body = generatedPhrase.isEmpty
+                ? "It has been \(item.reminderIntervalDays) days since \(item.title)."
+                : "It has been \(item.reminderIntervalDays) days since you \(generatedPhrase)."
             content.sound = .default
 
             let components = Calendar.current.dateComponents(

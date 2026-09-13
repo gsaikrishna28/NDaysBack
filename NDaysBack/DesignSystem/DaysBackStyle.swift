@@ -26,7 +26,7 @@ struct DaysBackBackground: View {
                 canvasColor
 
                 Ellipse()
-                    .fill(accent.opacity(colorScheme == .dark ? 0.22 : 0.14))
+                    .fill(accent.opacity(colorScheme == .dark ? 0.18 : 0.10))
                     .frame(width: glowSize * 0.76, height: glowSize * 0.58)
                     .blur(radius: glowSize * 0.11)
                     .position(
@@ -35,21 +35,12 @@ struct DaysBackBackground: View {
                     )
 
                 Ellipse()
-                    .fill(secondaryGlow.opacity(colorScheme == .dark ? 0.16 : 0.10))
+                    .fill(secondaryGlow.opacity(colorScheme == .dark ? 0.12 : 0.07))
                     .frame(width: glowSize * 0.68, height: glowSize * 0.54)
                     .blur(radius: glowSize * 0.13)
                     .position(
                         x: geometry.size.width * 0.97 + (isBreathing ? -8 : 6),
                         y: geometry.size.height * 0.72 + (isBreathing ? -8 : 7)
-                    )
-
-                Ellipse()
-                    .fill(warmGlow.opacity(colorScheme == .dark ? 0.10 : 0.08))
-                    .frame(width: glowSize * 0.58, height: glowSize * 0.42)
-                    .blur(radius: glowSize * 0.14)
-                    .position(
-                        x: geometry.size.width * 0.08 + (isBreathing ? 6 : -5),
-                        y: geometry.size.height * 0.94 + (isBreathing ? -5 : 5)
                     )
             }
         }
@@ -78,11 +69,6 @@ struct DaysBackBackground: View {
             : Color(red: 0.45, green: 0.76, blue: 0.82)
     }
 
-    private var warmGlow: Color {
-        colorScheme == .dark
-            ? Color(red: 0.55, green: 0.27, blue: 0.18)
-            : Color(red: 0.96, green: 0.72, blue: 0.48)
-    }
 }
 
 extension View {

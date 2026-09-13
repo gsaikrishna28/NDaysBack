@@ -53,7 +53,7 @@ struct ContentView: View {
     }
 
     private var columns: [GridItem] {
-        [GridItem(.adaptive(minimum: isIPadLayout ? 330 : 280), spacing: isIPadLayout ? 18 : 16)]
+        [GridItem(.adaptive(minimum: isIPadLayout ? 330 : 280), spacing: isIPadLayout ? 18 : 12)]
     }
 
     private var contentMaxWidth: CGFloat {
@@ -66,7 +66,7 @@ struct ContentView: View {
                 DaysBackBackground(accent: sortedItems.first?.tint ?? .blue)
 
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 12) {
                         if items.isEmpty {
                             EmptyActivitiesView(addAction: showAddSheet)
                                 .transition(.scale(scale: 0.96).combined(with: .opacity))
@@ -96,8 +96,9 @@ struct ContentView: View {
                             }
                         }
                     }
-                    .padding(.horizontal, isIPadLayout ? 28 : 20)
-                    .padding(.vertical, isIPadLayout ? 28 : 24)
+                    .padding(.horizontal, isIPadLayout ? 28 : 16)
+                    .padding(.top, isIPadLayout ? 28 : 12)
+                    .padding(.bottom, isIPadLayout ? 28 : 20)
                     .frame(maxWidth: contentMaxWidth)
                     .frame(maxWidth: .infinity)
                     .animation(.snappy(duration: 0.28), value: filteredItems.count)
@@ -110,11 +111,7 @@ struct ContentView: View {
 #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
 #endif
-            .iPadSearchable(
-                text: $searchText,
-                isEnabled: isIPadLayout,
-                prompt: "Search activities"
-            )
+            .homeSearchable(text: $searchText, prompt: "Search activities")
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     SinceyTitleStatus(
@@ -123,25 +120,11 @@ struct ContentView: View {
                     )
                 }
 
-                if isIPadLayout {
-                    ToolbarItem(placement: .primaryAction) {
-                        Button(action: showAddSheet) {
-                            Image(systemName: "plus")
-                        }
-                        .accessibilityLabel("Add Activity")
-                        .daysBackPrimaryActionStyle()
+                ToolbarItem(placement: .primaryAction) {
+                    Button(action: showAddSheet) {
+                        Image(systemName: "plus")
                     }
-                }
-            }
-            .safeAreaInset(edge: .bottom) {
-                if !isIPadLayout {
-                    HomeSearchAddBar(
-                        searchText: $searchText,
-                        addAction: showAddSheet
-                    )
-                    .padding(.horizontal, 16)
-                    .padding(.top, 8)
-                    .padding(.bottom, 10)
+                    .accessibilityLabel("Add Activity")
                 }
             }
             .sheet(
@@ -176,13 +159,16 @@ struct ContentView: View {
                 .transition(.move(edge: .top).combined(with: .opacity))
         }
 
-        LazyVGrid(columns: columns, alignment: .leading, spacing: 16) {
+        LazyVGrid(columns: columns, alignment: .leading, spacing: isIPadLayout ? 18 : 12) {
             ForEach(filteredItems) { item in
                 ActivityCard(
                     item: item,
                     layout: isIPadLayout ? .expanded : .compact,
                     editAction: { activeSheet = .edit(item) },
-                    historyAction: { activeSheet = .history(item) },
+                    historyAction: { activeSheet = .history(item, focusedLogID: nil) },
+                    memoryAction: { log in
+                        activeSheet = .history(item, focusedLogID: log.id)
+                    },
                     logAction: { activeSheet = .log(item) },
                     deleteAction: { delete(item) }
                 )
@@ -240,8 +226,8 @@ struct ContentView: View {
             ActivityEditorView(mode: .edit(item)) { draft in
                 update(item, with: draft)
             }
-        case .history(let item):
-            ActivityHistoryView(item: item) { log in
+        case .history(let item, let focusedLogID):
+            ActivityHistoryView(item: item, focusedLogID: focusedLogID) { log in
                 delete(log, from: item)
             }
         case .log(let item):
@@ -400,103 +386,16 @@ private struct ReminderAlert: Identifiable {
 
 private extension View {
     @ViewBuilder
-    func iPadSearchable(text: Binding<String>, isEnabled: Bool, prompt: String) -> some View {
-        if isEnabled {
-            searchable(text: text, prompt: prompt)
-        } else {
-            self
-        }
-    }
-}
-
-private struct HomeSearchAddBar: View {
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    @Binding var searchText: String
-    let addAction: () -> Void
-
-    @ViewBuilder
-    var body: some View {
-#if os(visionOS)
-        controls
+    func homeSearchable(text: Binding<String>, prompt: String) -> some View {
+#if os(iOS)
+        searchable(
+            text: text,
+            placement: .navigationBarDrawer(displayMode: .always),
+            prompt: prompt
+        )
 #else
-        GlassEffectContainer(spacing: 10) {
-            controls
-        }
+        searchable(text: text, prompt: prompt)
 #endif
-    }
-
-    @ViewBuilder
-    private var controls: some View {
-        if dynamicTypeSize.isAccessibilitySize {
-            VStack(spacing: 10) {
-                searchField
-                accessibilityAddButton
-            }
-            .frame(maxWidth: 760)
-            .frame(maxWidth: .infinity)
-        } else {
-            HStack(spacing: 10) {
-                searchField
-                compactAddButton
-            }
-            .frame(maxWidth: 760)
-            .frame(maxWidth: .infinity)
-        }
-    }
-
-    private var searchField: some View {
-        HStack(spacing: 9) {
-            Image(systemName: "magnifyingglass")
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(.secondary)
-
-            TextField("Search activities", text: $searchText)
-                .textInputAutocapitalization(.never)
-                .disableAutocorrection(true)
-                .submitLabel(.search)
-
-            if !searchText.isEmpty {
-                Button {
-                    searchText = ""
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(.secondary)
-                        .frame(width: 44, height: 44)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Clear search")
-            }
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
-        .frame(minHeight: 48)
-        .frame(maxWidth: .infinity)
-        .daysBackFloatingSurface(cornerRadius: 18)
-    }
-
-    private var compactAddButton: some View {
-        Button(action: addAction) {
-            Image(systemName: "plus")
-                .font(.system(size: 17, weight: .bold))
-                .frame(width: 44, height: 44)
-                .clipShape(Circle())
-        }
-        .accessibilityLabel("Add Activity")
-        .buttonBorderShape(.circle)
-        .daysBackPrimaryActionStyle()
-    }
-
-    private var accessibilityAddButton: some View {
-        Button(action: addAction) {
-            Label("Add Activity", systemImage: "plus")
-                .font(.callout.weight(.semibold))
-                .frame(maxWidth: .infinity)
-        }
-        .accessibilityLabel("Add Activity")
-        .buttonBorderShape(.capsule)
-        .daysBackPrimaryActionStyle()
     }
 }
 
@@ -556,7 +455,7 @@ private enum ReminderFilter: String, CaseIterable, Identifiable {
         case .today:
             return "sun.max.fill"
         case .upcoming:
-            return "calendar"
+            return "clock"
         }
     }
 

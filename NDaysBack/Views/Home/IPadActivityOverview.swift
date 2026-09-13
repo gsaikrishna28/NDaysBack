@@ -78,11 +78,11 @@ struct IPadActivityOverview: View {
                         )
 
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(latestItem.title)
+                        Text(latestItem.cardTitle)
                             .font(.title3.weight(.bold))
                             .lineLimit(1)
 
-                        Text(latestItem.timelineSentence)
+                        Text(latestItem.compactMetadata)
                             .font(.callout.weight(.semibold))
                             .foregroundStyle(.secondary)
                             .lineLimit(1)

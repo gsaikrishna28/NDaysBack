@@ -49,34 +49,10 @@ struct NDaysBackTests {
     }
 
     @MainActor
-    @Test func activitySuggestionRecognizesCommonCategories() async throws {
-        let movie = ActivitySuggestion.make(for: "Movie")
-        #expect(movie.actionPhrase == "watched a movie")
-        #expect(movie.symbolName == "film.fill")
+    @Test func activitySuggestionFallbackDoesNotInventAnActionPhrase() async throws {
+        let suggestion = ActivitySuggestion.fallback(for: "Replace air filter")
 
-        let carWash = ActivitySuggestion.make(for: "Car Wash")
-        #expect(carWash.actionPhrase == "washed the car")
-        #expect(carWash.symbolName == "car.fill")
-
-        let dentalCheck = ActivitySuggestion.make(for: "Dental Check")
-        #expect(dentalCheck.actionPhrase == "had a dental checkup")
-        #expect(dentalCheck.symbolName == "cross.case.fill")
-        #expect(dentalCheck.reminderIntervalDays == 180)
-
-        let doctorAppointment = ActivitySuggestion.make(for: "Doctor Appointment")
-        #expect(doctorAppointment.actionPhrase == "had a doctor appointment")
-        #expect(doctorAppointment.symbolName == "cross.case.fill")
-        #expect(doctorAppointment.reminderIntervalDays == 365)
-
-        let eyeCheck = ActivitySuggestion.make(for: "Eye Check")
-        #expect(eyeCheck.actionPhrase == "had an eye exam")
-    }
-
-    @MainActor
-    @Test func activitySuggestionHasLongTailFallback() async throws {
-        let suggestion = ActivitySuggestion.make(for: "Replace air filter")
-
-        #expect(suggestion.actionPhrase == "logged replace air filter")
+        #expect(suggestion.actionPhrase.isEmpty)
         #expect(suggestion.symbolName == "sparkles")
         #expect(!suggestion.tintName.isEmpty)
     }
@@ -105,19 +81,19 @@ struct NDaysBackTests {
 
         #expect(suggestion.actionPhrase == "replaced the air filter")
         #expect(suggestion.symbolName == "sparkles")
-        #expect(suggestion.tintName == ActivitySuggestion.make(for: "Replace Air Filter").tintName)
+        #expect(suggestion.tintName == ActivitySuggestion.fallback(for: "Replace Air Filter").tintName)
         #expect(suggestion.reminderIntervalDays == 365)
     }
 
     @MainActor
-    @Test func activityIntelligenceReplacesGenericLoggedPhraseForKnownActivities() async throws {
+    @Test func activityIntelligencePreservesTheModelGeneratedPhrase() async throws {
         let rawResponse = """
         {"actionPhrase":"logged doctor appointment","symbolName":"cross.case.fill","tintName":"teal","reminderIntervalDays":365}
         """
 
         let suggestion = try #require(ActivityIntelligence.decodeSuggestion(rawResponse, fallbackTitle: "Doctor Appointment"))
 
-        #expect(suggestion.actionPhrase == "had a doctor appointment")
+        #expect(suggestion.actionPhrase == "logged doctor appointment")
         #expect(suggestion.symbolName == "cross.case.fill")
         #expect(suggestion.tintName == "teal")
         #expect(suggestion.reminderIntervalDays == 365)
@@ -188,6 +164,15 @@ struct NDaysBackTests {
         #expect(dueToday.reminderDueStatus(calendar: calendar, now: today) == .dueToday)
         #expect(upcoming.reminderDueStatus(calendar: calendar, now: today) == .upcoming(days: 5))
         #expect(disabled.reminderDueStatus(calendar: calendar, now: today) == .none)
+    }
+
+    @Test func reminderDueStatusProvidesCompactAndAccessibleLabels() {
+        #expect(ReminderDueStatus.upcoming(days: 30).compactLabel == "30d")
+        #expect(ReminderDueStatus.upcoming(days: 30).accessibilityLabel == "Due in 30 days")
+        #expect(ReminderDueStatus.upcoming(days: 1).compactLabel == "Tomorrow")
+        #expect(ReminderDueStatus.overdue(days: 2).compactLabel == "2d late")
+        #expect(ReminderDueStatus.dueToday.compactLabel == "Today")
+        #expect(ReminderDueStatus.none.compactLabel == nil)
     }
 
     @MainActor

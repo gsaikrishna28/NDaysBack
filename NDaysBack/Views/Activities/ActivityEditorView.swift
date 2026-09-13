@@ -374,15 +374,24 @@ struct ActivityEditorView: View {
         var savingDraft = draft
         let title = savingDraft.title.trimmingCharacters(in: .whitespacesAndNewlines)
         let currentIntelligenceState = ActivityIntelligence.shared.state
+        let shouldGeneratePhrase = mode.shouldGeneratePhrase(
+            for: title,
+            challengeEnabled: savingDraft.challengeEnabled
+        )
 
-        if mode.isAdding, !savingDraft.challengeEnabled, !title.isEmpty, currentIntelligenceState == .available {
-            saveFlowState = .classifying
-            let suggestion = await ActivityIntelligence.shared.suggestion(for: title)
-            savingDraft.intelligentSuggestion = suggestion
+        if shouldGeneratePhrase {
+            savingDraft.customActionPhrase = ""
+            savingDraft.intelligentSuggestion = nil
 
-            if savingDraft.reminderIntervalDays == ActivityDraft.blank.reminderIntervalDays,
-               let reminderIntervalDays = suggestion?.reminderIntervalDays {
-                savingDraft.reminderIntervalDays = reminderIntervalDays
+            if currentIntelligenceState == .available {
+                saveFlowState = .classifying
+                let suggestion = await ActivityIntelligence.shared.suggestion(for: title)
+                savingDraft.intelligentSuggestion = suggestion
+
+                if savingDraft.reminderIntervalDays == ActivityDraft.blank.reminderIntervalDays,
+                   let reminderIntervalDays = suggestion?.reminderIntervalDays {
+                    savingDraft.reminderIntervalDays = reminderIntervalDays
+                }
             }
         }
 
@@ -497,5 +506,20 @@ extension ActivityEditorView.Mode {
     var isAdding: Bool {
         if case .add = self { return true }
         return false
+    }
+
+    func shouldGeneratePhrase(for title: String, challengeEnabled: Bool) -> Bool {
+        guard !challengeEnabled, !title.isEmpty else { return false }
+
+        switch self {
+        case .add:
+            return true
+        case .edit(let item):
+            let savedTitle = ActivitySuggestion.displayTitle(for: item.title)
+            let editedTitle = ActivitySuggestion.displayTitle(for: title)
+            let savedPhrase = item.actionPhrase.trimmingCharacters(in: .whitespacesAndNewlines)
+
+            return item.challengeEnabled || savedPhrase.isEmpty || savedTitle != editedTitle
+        }
     }
 }

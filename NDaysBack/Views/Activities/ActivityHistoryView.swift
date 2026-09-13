@@ -14,6 +14,7 @@ struct ActivityHistoryView: View {
     @State private var selectedLogIDs = Set<ActivityLog.ID>()
 
     let item: Item
+    let focusedLogID: ActivityLog.ID?
     let deleteMemoryAction: (ActivityLog) -> Void
 
     private var sortedLogs: [ActivityLog] {
@@ -88,14 +89,24 @@ struct ActivityHistoryView: View {
     }
 
     private var historyScrollView: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                activitySummary
-                historySection
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    activitySummary
+                    historySection
+                }
+                .padding(20)
+                .frame(maxWidth: 720)
+                .frame(maxWidth: .infinity)
             }
-            .padding(20)
-            .frame(maxWidth: 720)
-            .frame(maxWidth: .infinity)
+            .task(id: focusedLogID) {
+                guard let focusedLogID else { return }
+                await Task.yield()
+
+                withAnimation(.snappy(duration: 0.3)) {
+                    proxy.scrollTo(focusedLogID, anchor: .center)
+                }
+            }
         }
     }
 
@@ -148,6 +159,7 @@ struct ActivityHistoryView: View {
         return VStack(spacing: 0) {
             ForEach(Array(logs.enumerated()), id: \.element.id) { index, log in
                 makeHistoryRow(log: log, index: index, logCount: logs.count)
+                    .id(log.id)
 
                 if index < logs.count - 1 {
                     Divider()
@@ -168,6 +180,7 @@ struct ActivityHistoryView: View {
             log: log,
             isSelecting: isSelecting,
             isSelected: selectedLogIDs.contains(log.id),
+            isFocused: focusedLogID == log.id,
             toggleSelection: { toggleSelection(for: log) },
             deleteAction: { deleteMemoryAction(log) },
             deleteLabel: deleteLogLabel,
@@ -188,7 +201,7 @@ struct ActivityHistoryView: View {
                 .shadow(color: item.tint.opacity(0.22), radius: 10, y: 5)
 
             VStack(alignment: .leading, spacing: 5) {
-                Text(item.title)
+                Text(item.cardTitle)
                     .font(.title2.weight(.bold))
                     .foregroundStyle(.primary)
                     .lineLimit(2)
@@ -294,6 +307,7 @@ private struct ActivityHistoryRow: View {
     let log: ActivityLog
     let isSelecting: Bool
     let isSelected: Bool
+    let isFocused: Bool
     let toggleSelection: () -> Void
     let deleteAction: () -> Void
     let deleteLabel: String
@@ -352,9 +366,9 @@ private struct ActivityHistoryRow: View {
             timelineConnector
         }
         .background {
-            if isSelected {
+            if isSelected || isFocused {
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(item.tint.opacity(0.12))
+                    .fill(item.tint.opacity(isSelected ? 0.12 : 0.08))
             }
         }
         .contentShape(.rect)

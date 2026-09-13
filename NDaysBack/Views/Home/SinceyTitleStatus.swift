@@ -42,4 +42,3 @@ struct SinceyTitleStatus: View {
         .animation(.snappy(duration: 0.24), value: lastCheckedAt)
     }
 }
-
