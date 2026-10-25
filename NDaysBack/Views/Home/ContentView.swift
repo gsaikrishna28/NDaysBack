@@ -8,11 +8,9 @@
 import SwiftData
 import StoreKit
 import SwiftUI
-#if os(iOS)
-import UIKit
-#endif
 
 struct ContentView: View {
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.modelContext) private var modelContext
     @Environment(\.requestReview) private var requestReview
     @Environment(\.scenePhase) private var scenePhase
@@ -44,20 +42,28 @@ struct ContentView: View {
         return matchingItems.sorted(by: shouldSortByReminderDueDate)
     }
 
-    private var isIPadLayout: Bool {
-#if os(iOS)
-        UIDevice.current.userInterfaceIdiom == .pad
-#else
-        false
-#endif
+    private var usesExpandedLayout: Bool {
+        horizontalSizeClass == .regular
     }
 
-    private var columns: [GridItem] {
-        [GridItem(.adaptive(minimum: isIPadLayout ? 330 : 280), spacing: isIPadLayout ? 18 : 12)]
+    private func columns(for layout: HomeLayoutMetrics) -> [GridItem] {
+        if layout.hasDivisionRegion && layout.usesExpandedLayout {
+            return Array(
+                repeating: GridItem(.flexible(minimum: 280), spacing: layout.gridSpacing),
+                count: 2
+            )
+        }
+
+        return [
+            GridItem(
+                .adaptive(minimum: layout.usesExpandedLayout ? 330 : 280),
+                spacing: layout.gridSpacing
+            )
+        ]
     }
 
     private var contentMaxWidth: CGFloat {
-        isIPadLayout ? 1240 : 1120
+        usesExpandedLayout ? 1240 : 1120
     }
 
     var body: some View {
@@ -65,46 +71,50 @@ struct ContentView: View {
             ZStack {
                 DaysBackBackground(accent: sortedItems.first?.tint ?? .blue)
 
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 12) {
-                        if items.isEmpty {
-                            EmptyActivitiesView(addAction: showAddSheet)
-                                .transition(.scale(scale: 0.96).combined(with: .opacity))
-                        } else {
-                            if !searchedItems.isEmpty {
-                                ReminderFilterBar(
-                                    items: searchedItems,
-                                    selection: $selectedReminderFilter
-                                )
-                                .transition(.move(edge: .top).combined(with: .opacity))
-                            }
+                GeometryReader { proxy in
+                    let layout = homeLayout(in: proxy)
 
-                            if searchedItems.isEmpty {
-                                SearchEmptyActivitiesView(
-                                    searchText: searchText,
-                                    clearAction: clearSearch
-                                )
-                                .transition(.scale(scale: 0.96).combined(with: .opacity))
-                            } else if filteredItems.isEmpty {
-                                ReminderFilterEmptyActivitiesView(
-                                    filter: selectedReminderFilter,
-                                    clearAction: clearReminderFilter
-                                )
-                                .transition(.scale(scale: 0.96).combined(with: .opacity))
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 12) {
+                            if items.isEmpty {
+                                EmptyActivitiesView(addAction: showAddSheet)
+                                    .transition(.scale(scale: 0.96).combined(with: .opacity))
                             } else {
-                                activityGrid
+                                if !searchedItems.isEmpty {
+                                    ReminderFilterBar(
+                                        items: searchedItems,
+                                        selection: $selectedReminderFilter
+                                    )
+                                    .transition(.move(edge: .top).combined(with: .opacity))
+                                }
+
+                                if searchedItems.isEmpty {
+                                    SearchEmptyActivitiesView(
+                                        searchText: searchText,
+                                        clearAction: clearSearch
+                                    )
+                                    .transition(.scale(scale: 0.96).combined(with: .opacity))
+                                } else if filteredItems.isEmpty {
+                                    ReminderFilterEmptyActivitiesView(
+                                        filter: selectedReminderFilter,
+                                        clearAction: clearReminderFilter
+                                    )
+                                    .transition(.scale(scale: 0.96).combined(with: .opacity))
+                                } else {
+                                    activityGrid(layout: layout)
+                                }
                             }
                         }
+                        .padding(.horizontal, layout.usesExpandedLayout ? 28 : 16)
+                        .padding(.top, layout.usesExpandedLayout ? 28 : 12)
+                        .padding(.bottom, layout.usesExpandedLayout ? 28 : 20)
+                        .frame(maxWidth: contentMaxWidth)
+                        .frame(maxWidth: .infinity)
+                        .animation(.snappy(duration: 0.28), value: filteredItems.count)
+                        .animation(.snappy(duration: 0.28), value: searchText)
+                        .animation(.snappy(duration: 0.28), value: selectedReminderFilter)
+                        .animation(.spring(response: 0.34, dampingFraction: 0.86), value: iCloudSyncStatus.state)
                     }
-                    .padding(.horizontal, isIPadLayout ? 28 : 16)
-                    .padding(.top, isIPadLayout ? 28 : 12)
-                    .padding(.bottom, isIPadLayout ? 28 : 20)
-                    .frame(maxWidth: contentMaxWidth)
-                    .frame(maxWidth: .infinity)
-                    .animation(.snappy(duration: 0.28), value: filteredItems.count)
-                    .animation(.snappy(duration: 0.28), value: searchText)
-                    .animation(.snappy(duration: 0.28), value: selectedReminderFilter)
-                    .animation(.spring(response: 0.34, dampingFraction: 0.86), value: iCloudSyncStatus.state)
                 }
             }
             .navigationTitle("Sincey")
@@ -121,10 +131,7 @@ struct ContentView: View {
                 }
 
                 ToolbarItem(placement: .primaryAction) {
-                    Button(action: showAddSheet) {
-                        Image(systemName: "plus")
-                    }
-                    .accessibilityLabel("Add Activity")
+                    Button("Add Activity", systemImage: "plus", action: showAddSheet)
                 }
             }
             .sheet(
@@ -151,19 +158,24 @@ struct ContentView: View {
     }
 
     @ViewBuilder
-    private var activityGrid: some View {
-        if isIPadLayout &&
+    private func activityGrid(layout: HomeLayoutMetrics) -> some View {
+        if layout.usesExpandedLayout &&
+            !layout.hasDivisionRegion &&
             searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
             selectedReminderFilter == .all {
-            IPadActivityOverview(items: sortedItems)
+            ActivityOverview(items: sortedItems)
                 .transition(.move(edge: .top).combined(with: .opacity))
         }
 
-        LazyVGrid(columns: columns, alignment: .leading, spacing: isIPadLayout ? 18 : 12) {
+        LazyVGrid(
+            columns: columns(for: layout),
+            alignment: .leading,
+            spacing: layout.usesExpandedLayout ? 18 : 12
+        ) {
             ForEach(filteredItems) { item in
                 ActivityCard(
                     item: item,
-                    layout: isIPadLayout ? .expanded : .compact,
+                    layout: layout.usesExpandedLayout ? .expanded : .compact,
                     editAction: { activeSheet = .edit(item) },
                     historyAction: { activeSheet = .history(item, focusedLogID: nil) },
                     memoryAction: { log in
@@ -180,6 +192,27 @@ struct ContentView: View {
                 )
             }
         }
+    }
+
+    private func homeLayout(in proxy: GeometryProxy) -> HomeLayoutMetrics {
+        guard #available(iOS 27.1, visionOS 27.1, *) else {
+            return HomeLayoutMetrics(usesExpandedLayout: usesExpandedLayout)
+        }
+
+        let divisionRegions = proxy.reservedRegions(
+            kind: .division,
+            options: .includeInactive
+        )
+        let activeVerticalDivisionWidth = divisionRegions
+            .filter { $0.isActive && $0.frame.height >= $0.frame.width }
+            .map(\.frame.width)
+            .max() ?? 0
+
+        return HomeLayoutMetrics(
+            usesExpandedLayout: usesExpandedLayout,
+            hasDivisionRegion: !divisionRegions.isEmpty,
+            activeVerticalDivisionWidth: activeVerticalDivisionWidth
+        )
     }
 
     private func shouldSortByRecentActivity(_ lhs: Item, _ rhs: Item) -> Bool {
@@ -382,6 +415,16 @@ private struct ReminderAlert: Identifiable {
     let id = UUID()
     let title: String
     let message: String
+}
+
+private struct HomeLayoutMetrics {
+    let usesExpandedLayout: Bool
+    var hasDivisionRegion = false
+    var activeVerticalDivisionWidth: CGFloat = 0
+
+    var gridSpacing: CGFloat {
+        max(usesExpandedLayout ? 18 : 12, activeVerticalDivisionWidth + 16)
+    }
 }
 
 private extension View {

@@ -125,10 +125,7 @@ struct ActivityEditorView: View {
 #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(action: close) {
-                        Image(systemName: "xmark")
-                    }
-                    .accessibilityLabel("Close")
+                    Button("Close", systemImage: "xmark", action: close)
                     .disabled(saveFlowState.isActive)
                     .keyboardShortcut(.cancelAction)
                 }
@@ -139,7 +136,7 @@ struct ActivityEditorView: View {
                             ProgressView()
                                 .controlSize(.small)
                         } else {
-                            Image(systemName: "checkmark")
+                            Label("Done", systemImage: "checkmark")
                         }
                     }
                     .accessibilityLabel(saveFlowState.accessibilityLabel)

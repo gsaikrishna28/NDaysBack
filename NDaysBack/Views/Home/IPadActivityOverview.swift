@@ -1,5 +1,5 @@
 //
-//  IPadActivityOverview.swift
+//  ActivityOverview.swift
 //  NDaysBack
 //
 //  Created by Codex on 5/26/26.
@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-struct IPadActivityOverview: View {
+struct ActivityOverview: View {
     let items: [Item]
 
     private var loggedItems: [Item] {

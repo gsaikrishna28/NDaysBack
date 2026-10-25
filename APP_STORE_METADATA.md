@@ -1,14 +1,13 @@
 # App Store Metadata Draft
 
-## What's New — Version 3.0
+## What's New — Version 3.6
 
-Sincey 3.0 has a fresh new look ✨
+Sincey is ready for iPhone Duo.
 
-- Redesigned activity cards make titles, dates, reminders, and notes easier to scan.
-- A modern activity editor puts the important details first and streamlines tracking options.
-- The new History timeline offers a cleaner view of memories and challenge check-ins.
-- Larger filters and refined controls make the app more comfortable to use.
-- Readability and spacing have been improved throughout.
+- The layout now adapts between the outer and inner displays.
+- Activity cards use a balanced layout that leaves room around the folding region.
+- Navigation and key actions stay accessible as the device opens, closes, rotates, or enters Split View.
+- Includes layout polish and reliability improvements across iPhone and iPad.
 
 ## Promotional Text
 
@@ -36,7 +35,7 @@ Features:
 - Set optional reminder nudges after a custom number of days
 - Sync privately across your Apple devices with iCloud
 - Get friendly on-device suggestions for wording, icons, colors, and reminder timing when supported
-- Enjoy a clean layout designed for iPhone and iPad
+- Enjoy a clean, adaptive layout designed for iPhone, iPhone Duo, and iPad
 
 Sincey is built for the small recurring moments and personal goals that are easy to forget but useful to remember. Keep it practical, personal, and private.
 
@@ -61,11 +60,15 @@ TODO: Add a link to a screen recording captured on a physical device running the
 
 Tested devices and operating systems:
 TODO: Replace with exact physical devices and OS versions used before submission, for example:
+- iPhone Duo, iOS 27.1
 - iPhone 16 Pro, iOS 26.x
 - iPad Pro 11-inch, iPadOS 26.x
 
+iPhone Duo support:
+Sincey is optimized for iPhone Duo, including the outer and inner displays, open and closed use, partially folded poses, rotation, and Split View. The interface preserves the same activities, state, and actions as the available space changes.
+
 App purpose and target audience:
-Sincey is a personal "days since" and challenge tracker for iPhone and iPad. It helps people remember when they last did recurring or occasional activities that do not fit a strict habit streak, such as dental checkups, oil changes, favorite restaurants, movie nights, calls with family, chores, appointments, workouts, and trips. It also supports personal 50-day, 100-day, or custom-length challenges with configurable tracked weekdays. The app provides value by turning those activities and challenges into simple counters, progress cards, searchable notes, and optional history so users can quickly answer, "How many days has it been since I last did this?" or "How far along is my challenge?"
+Sincey is a personal "days since" and challenge tracker for iPhone, iPhone Duo, and iPad. It helps people remember when they last did recurring or occasional activities that do not fit a strict habit streak, such as dental checkups, oil changes, favorite restaurants, movie nights, calls with family, chores, appointments, workouts, and trips. It also supports personal 50-day, 100-day, or custom-length challenges with configurable tracked weekdays. The app provides value by turning those activities and challenges into simple counters, progress cards, searchable notes, and optional history so users can quickly answer, "How many days has it been since I last did this?" or "How far along is my challenge?"
 
 Setup and access instructions:
 No account, registration, login, subscription, purchase, or sample file is required. To access the app's main features:

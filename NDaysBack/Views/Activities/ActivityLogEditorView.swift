@@ -95,12 +95,9 @@ struct ActivityLogEditorView: View {
 #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button {
+                    Button("Close", systemImage: "xmark") {
                         dismiss()
-                    } label: {
-                        Image(systemName: "xmark")
                     }
-                    .accessibilityLabel("Close")
                     .keyboardShortcut(.cancelAction)
                 }
 
@@ -109,7 +106,7 @@ struct ActivityLogEditorView: View {
                         onSave(draft)
                         dismiss()
                     } label: {
-                        Image(systemName: "checkmark")
+                        Label("Done", systemImage: "checkmark")
                     }
                     .accessibilityLabel("Done")
                     .keyboardShortcut(.defaultAction)

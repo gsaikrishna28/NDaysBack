@@ -1,6 +1,6 @@
 # Sincey
 
-Sincey is an iPhone and iPad app for remembering the last time personal activities happened and tracking personal day-count challenges. It is useful for things that do not fit a strict habit streak: dental checkups, oil changes, favorite restaurants, movie nights, calls with family, chores, appointments, workouts, trips, and other recurring life moments.
+Sincey is an iPhone, iPhone Duo, and iPad app for remembering the last time personal activities happened and tracking personal day-count challenges. It is useful for things that do not fit a strict habit streak: dental checkups, oil changes, favorite restaurants, movie nights, calls with family, chores, appointments, workouts, trips, and other recurring life moments.
 
 The app answers two simple questions: "How many days has it been since I last did this?" and "How far along is my challenge?"
 
@@ -17,7 +17,7 @@ The app answers two simple questions: "How many days has it been since I last di
 - Set optional reminder nudges after a custom number of days.
 - Sync data across Apple devices with the user's private iCloud account.
 - Use on-device intelligence, when available, to suggest natural wording, icons, colors, and reminder timing.
-- Provide layouts tailored for iPhone and iPad.
+- Provide adaptive layouts for iPhone, iPhone Duo, and iPad.
 
 ## App Structure
 
